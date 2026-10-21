@@ -49,7 +49,7 @@ Known risks to check on first real load: (1) importmap support — fine on moder
 ## Deploy (Step 4)
 
 - Local git repo: initialized, committed locally (see `git log`).
-- **GitHub Pages publish: PENDING NETWORK.** `gh` CLI presence/auth check hung in the dead-egress phase (40s+, backgrounded). Exact next commands when egress works:
+- **GitHub Pages publish: PENDING NETWORK.** `gh` CLI is installed (`/usr/bin/gh`) and configured — `gh auth status` reports an active account (dakotamccall200-create) but its login check **timed out** against github.com in the dead-egress phase, so auth could not be confirmed live. Direct CDN fetch also returned 0 bytes on a patient 48s probe. Exact next commands when egress works:
   1. `gh repo create midnightmichigan/everworld --public --source ~/workspace/everworld --push` (or create the repo, `git remote add origin …`, then `git push -u origin main` — run push UNPIPED and check the real exit code)
   2. Enable Pages on the repo (branch `main`, root) via repo settings/API.
   3. Verify with a real fetch: `curl -s -o /dev/null -w "%{http_code}" https://midnightmichigan.github.io/everworld/` must print 200 before the URL is reported as live.
