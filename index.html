@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>EVERWORLD — Explore. Discover. Build your legend.</title>
+<link rel="stylesheet" href="style.css">
+<!-- PWA: installable on iPhone/Android/desktop; offline after first load -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a1420">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EVERWORLD">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function (e) {
+        console.warn('EVERWORLD service worker registration failed:', e);
+      });
+    });
+  }
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Loading / error -->
+  <div id="loading-screen">
+    <div class="logo">EVERWORLD</div>
+    <div class="tagline">Explore anything. Discover everything.</div>
+    <div id="loading-status">Waking the island…</div>
+    <div id="loading-error" class="hidden"></div>
+  </div>
+
+  <!-- Title screen -->
+  <div id="title-screen" class="hidden">
+    <div class="logo">EVERWORLD</div>
+    <div class="tagline">Explore anything. Discover everything. Build your own legend.</div>
+    <button id="btn-continue" class="menu-btn hidden">▶ Continue</button>
+    <button id="btn-new" class="menu-btn">✦ New Adventure</button>
+    <div class="controls-hint">
+      <span>🖱️ WASD move · Mouse drag camera · Space jump · E interact</span><br>
+      <span>🎮 Xbox controller: left stick move · A jump · X interact</span><br>
+      <span>📱 Touch: joystick + buttons</span>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-top-left">
+      <div id="shard-counter">🔷 <span id="shard-count">0</span> shards</div>
+      <div id="xp-bar-wrap"><div id="xp-bar"></div><span id="xp-label">Lv 1</span></div>
+    </div>
+    <div id="quest-tracker">
+      <div id="quest-title">Quest</div>
+      <div id="quest-text"></div>
+    </div>
+    <button id="btn-pause" title="Pause / settings">⏸</button>
+    <button id="btn-catalog" title="Discovery catalog">📖</button>
+    <div id="interact-prompt" class="hidden">E — Interact</div>
+    <div id="toast" class="hidden"></div>
+    <div id="area-label" class="hidden"></div>
+  </div>
+
+  <!-- Touch controls -->
+  <div id="touch-controls" class="hidden">
+    <div id="joystick"><div id="joystick-knob"></div></div>
+    <div id="touch-buttons">
+      <button id="btn-touch-interact">USE</button>
+      <button id="btn-touch-jump">JUMP</button>
+    </div>
+  </div>
+
+  <!-- Catalog panel -->
+  <div id="catalog-panel" class="hidden panel">
+    <h2>📖 Discovery Catalog</h2>
+    <div id="catalog-list"></div>
+    <button class="menu-btn close-panel" data-close="catalog-panel">Close</button>
+  </div>
+
+  <!-- Pause / settings panel -->
+  <div id="pause-panel" class="hidden panel">
+    <h2>⏸ Paused</h2>
+    <label>Quality
+      <select id="setting-quality">
+        <option value="high">High</option>
+        <option value="low">Low (faster on phones)</option>
+      </select>
+    </label>
+    <label>Music volume <input type="range" id="setting-music" min="0" max="100" value="60"></label>
+    <label>Effects volume <input type="range" id="setting-sfx" min="0" max="100" value="80"></label>
+    <label>Ambience volume <input type="range" id="setting-amb" min="0" max="100" value="70"></label>
+    <div id="sanctuary-shop">
+      <h3>🏡 Sanctuary Upgrades (spend shards)</h3>
+      <div id="shop-list"></div>
+    </div>
+    <button id="btn-resume" class="menu-btn">Resume</button>
+    <button id="btn-save-exit" class="menu-btn">Save &amp; Title</button>
+    <button id="btn-wipe" class="menu-btn danger">Erase Save</button>
+  </div>
+
+  <!-- Finale overlay -->
+  <div id="finale-overlay" class="hidden">
+    <div class="finale-inner">
+      <div class="finale-title">✦ THE OBELISK AWAKENS ✦</div>
+      <p>You restored the island's heart. Beyond the horizon, other worlds are stirring…</p>
+      <p class="finale-sub">The wider universe awaits. Keep exploring — every shard and secret is yours to find.</p>
+      <button id="btn-finale-close" class="menu-btn">Keep Exploring</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.addEventListener('error', function (e) {
+    var el = document.getElementById('loading-error');
+    var ls = document.getElementById('loading-screen');
+    if (el && ls && !ls.classList.contains('hidden')) {
+      el.classList.remove('hidden');
+      el.textContent = 'Could not load the 3D engine. EVERWORLD loads Three.js from the jsDelivr CDN — check your connection and reload. (' + (e.message || 'load error') + ')';
+    }
+  }, true);
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

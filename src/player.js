@@ -1,0 +1,114 @@
+import * as THREE from 'three';
+import { terrainHeight } from './world.js';
+
+// Third-person character: procedural explorer figure + smooth follow camera.
+export class Player {
+  constructor(scene, startPos) {
+    this.pos = new THREE.Vector3(startPos.x, 0, startPos.z);
+    this.pos.y = terrainHeight(this.pos.x, this.pos.z);
+    this.velY = 0;
+    this.grounded = true;
+    this.facing = Math.PI; // toward -z (temple)
+    this.camYaw = Math.PI;
+    this.camPitch = 0.34;
+    this.stepTimer = 0;
+    this.onStep = null;
+
+    const g = new THREE.Group();
+    const coat = new THREE.MeshStandardMaterial({ color: 0x2b6cb0, roughness: 0.8 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0xf0c8a0, roughness: 0.7 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x33424f, roughness: 0.9 });
+    const pack = new THREE.MeshStandardMaterial({ color: 0xd97b2b, roughness: 0.85 });
+
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.62, 4, 10), coat);
+    body.position.y = 0.95; body.castShadow = true; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), skin);
+    head.position.y = 1.78; head.castShadow = true; g.add(head);
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0xffd94d, roughness: 0.8 }));
+    hat.position.y = 1.98; g.add(hat);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.05, 14), hat.material);
+    brim.position.y = 1.92; g.add(brim);
+    const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.24), pack);
+    backpack.position.set(0, 1.12, -0.36); backpack.castShadow = true; g.add(backpack);
+    this.legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.4, 3, 8), dark);
+    this.legL.position.set(0.16, 0.38, 0); g.add(this.legL);
+    this.legR = this.legL.clone(); this.legR.position.x = -0.16; g.add(this.legR);
+    this.armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.38, 3, 8), coat);
+    this.armL.position.set(0.46, 1.12, 0); g.add(this.armL);
+    this.armR = this.armL.clone(); this.armR.position.x = -0.46; g.add(this.armR);
+    this.mesh = g;
+    scene.add(g);
+    this._syncMesh(0);
+  }
+
+  _syncMesh(t) {
+    this.mesh.position.copy(this.pos);
+    this.mesh.rotation.y = this.facing;
+    const speed = this._speed2d || 0;
+    const swing = Math.sin(this._walkPhase || 0) * Math.min(1, speed / 5) * 0.55;
+    this.legL.rotation.x = swing; this.legR.rotation.x = -swing;
+    this.armL.rotation.x = -swing * 0.8; this.armR.rotation.x = swing * 0.8;
+    const bob = this.grounded ? Math.abs(Math.sin(this._walkPhase || 0)) * Math.min(1, speed / 5) * 0.07 : 0;
+    this.mesh.position.y = this.pos.y + bob;
+    this.mesh.rotation.z = Math.sin(t * 0.9) * 0.012; // idle breathing sway
+  }
+
+  update(dt, input, audio) {
+    this.camYaw -= input.camDX;
+    this.camPitch = Math.min(1.15, Math.max(0.05, this.camPitch + input.camDY));
+
+    const sin = Math.sin(this.camYaw), cos = Math.cos(this.camYaw);
+    // Camera forward on the ground plane points from camera toward player.
+    const fwdX = -sin, fwdZ = -cos;
+    const rightX = -cos, rightZ = sin;
+    let mx = rightX * input.moveX + fwdX * (-input.moveZ);
+    let mz = rightZ * input.moveX + fwdZ * (-input.moveZ);
+    const len = Math.hypot(mx, mz);
+    const speed = input.running ? 9.2 : 5.4;
+    if (len > 0.05) {
+      mx /= Math.max(1, len); mz /= Math.max(1, len);
+      const targetFacing = Math.atan2(mx, mz);
+      let d = targetFacing - this.facing;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      this.facing += d * Math.min(1, dt * 12);
+      this._walkPhase = (this._walkPhase || 0) + dt * speed * 1.65;
+      this.stepTimer -= dt;
+      if (this.grounded && this.stepTimer <= 0) { this.stepTimer = speed > 7 ? 0.3 : 0.42; if (this.onStep) this.onStep(); }
+    }
+    const vx = mx * speed * Math.min(1, len || 0);
+    const vz = mz * speed * Math.min(1, len || 0);
+    this._speed2d = Math.hypot(vx, vz);
+    this.pos.x += vx * dt;
+    this.pos.z += vz * dt;
+
+    // Island bounds — soft wall at the deep-water line.
+    const r = Math.hypot(this.pos.x, this.pos.z);
+    if (r > 60) { this.pos.x *= 60 / r; this.pos.z *= 60 / r; }
+
+    // Vertical physics
+    const ground = terrainHeight(this.pos.x, this.pos.z);
+    if (input.jump && this.grounded) {
+      this.velY = 8.6; this.grounded = false;
+      if (audio) audio.jump();
+    }
+    this.velY -= 23 * dt;
+    this.pos.y += this.velY * dt;
+    if (this.pos.y <= ground) { this.pos.y = ground; this.velY = 0; this.grounded = true; }
+    if (this.pos.y < 0.45) this.pos.y = 0.45; // wading floor
+
+    this._syncMesh(performance.now() / 1000);
+  }
+
+  updateCamera(camera, dt) {
+    const dist = 8.2, height = Math.sin(this.camPitch) * dist;
+    const back = Math.cos(this.camPitch) * dist;
+    const cx = this.pos.x + Math.sin(this.camYaw) * back;
+    const cz = this.pos.z + Math.cos(this.camYaw) * back;
+    const cy = this.pos.y + 1.4 + height;
+    const desired = new THREE.Vector3(cx, Math.max(cy, terrainHeight(cx, cz) + 0.6), cz);
+    const k = 1 - Math.pow(0.0001, dt); // smooth follow
+    camera.position.lerp(desired, Math.min(1, k * 0.6 + dt * 4));
+    camera.lookAt(this.pos.x, this.pos.y + 1.7, this.pos.z);
+  }
+}

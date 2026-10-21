@@ -1,0 +1,388 @@
+import * as THREE from 'three';
+
+// ---------- Terrain height (single source of truth: mesh, physics, placement) ----------
+function smoothstep(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+function gauss(x, z, cx, cz, r) { const d2 = (x - cx) * (x - cx) + (z - cz) * (z - cz); return Math.exp(-d2 / (r * r)); }
+function blendTo(cur, target, w) { return cur * (1 - w) + target * w; }
+
+export function terrainHeight(x, z) {
+  let h = 2.0 * Math.sin(x * 0.075) * Math.cos(z * 0.06)
+        + 1.3 * Math.sin(x * 0.021 + 1.7) * Math.sin(z * 0.033 + 0.6)
+        + 0.6 * Math.sin(x * 0.16 + 0.4) * Math.cos(z * 0.14)
+        + 1.6;
+  const r = Math.hypot(x, z);
+  // Island falloff into the sea
+  h = blendTo(h, -3.2, smoothstep(46, 62, r));
+  // Beach ring flatten
+  h = blendTo(h, 0.5, smoothstep(40, 47, r) * (1 - smoothstep(47, 54, r)) * 0.7);
+  // Temple plateau (center-north)
+  h = blendTo(h, 3.4, gauss(x, z, 0, -8, 11) * 0.92);
+  // Sanctuary flat (east meadow)
+  h = blendTo(h, 1.3, gauss(x, z, 16, 20, 9) * 0.9);
+  // Waterfall ridge (north-west heights)
+  h += 8.5 * gauss(x, z, -22, -42, 13);
+  // Plunge pool basin below the falls
+  h = blendTo(h, 0.1, gauss(x, z, -15, -27, 6.5) * 0.85);
+  // Cave mound (east)
+  h += 5.2 * gauss(x, z, 41, 3, 10);
+  // Ruins terrace (south)
+  h = blendTo(h, 1.8, gauss(x, z, -14, 30, 10) * 0.75);
+  // Spawn meadow flat
+  h = blendTo(h, 1.5, gauss(x, z, 0, 14, 8) * 0.85);
+  return h;
+}
+
+export function zoneAt(x, z) {
+  if (Math.hypot(x - (-15), z - (-27)) < 13) return { id: 'waterfall', label: 'Mistfall Cascade' };
+  if (Math.hypot(x - 41, z - 3) < 12) return { id: 'cave', label: 'The Hollow Cave' };
+  if (Math.hypot(x, z - (-8)) < 12 && Math.hypot(x - 0, z - (-8)) < 12) return { id: 'temple', label: 'Obelisk Terrace' };
+  if (Math.hypot(x - 16, z - 20) < 10) return { id: 'sanctuary', label: 'Your Sanctuary' };
+  if (Math.hypot(x + 14, z - 30) < 12) return { id: 'ruins', label: 'Sunken Ruins' };
+  if (x < -12 && z > -20 && z < 26) return { id: 'forest', label: 'Whisperwood' };
+  if (Math.hypot(x, z) > 44) return { id: 'shore', label: 'The Shoreline' };
+  return { id: 'meadow', label: 'Sunspire Meadow' };
+}
+
+// ---------- Shard + interactable layout ----------
+export const SHARDS = [
+  { id: 's1',  name: 'Meadowlight Shard',   icon: '🌼', zone: 'Sunspire Meadow',  pos: [4, 10],    desc: 'Warm to the touch. It hums when the wind crosses the meadow.' },
+  { id: 's2',  name: 'Whisperwood Shard',   icon: '🌲', zone: 'Whisperwood',      pos: [-20, 8],   desc: 'Found beneath the oldest pine. Smells of rain and resin.' },
+  { id: 's3',  name: 'Deepwood Shard',      icon: '🍄', zone: 'Whisperwood',      pos: [-28, -8],  desc: 'It grew among the mushrooms like it belonged there.' },
+  { id: 's4',  name: 'Cascade Shard',       icon: '💧', zone: 'Mistfall Cascade', pos: [-15, -24], desc: 'Polished smooth by a thousand years of falling water.' },
+  { id: 's5',  name: 'Clifftop Shard',      icon: '🦅', zone: 'Mistfall Heights', pos: [-24, -40], desc: 'From the top of the falls, the whole island fits in your hand.' },
+  { id: 's6',  name: 'Hollow Shard',        icon: '🦇', zone: 'The Hollow Cave',  pos: [41, 1],    desc: 'It glows brighter in the dark of the cave. It was waiting.' },
+  { id: 's7',  name: 'Echo Shard',          icon: '🔔', zone: 'The Hollow Cave',  pos: [44, 7],    desc: 'Strike it gently and the cave answers a second later.' },
+  { id: 's8',  name: 'Ruins Shard',         icon: '🏛️', zone: 'Sunken Ruins',     pos: [-14, 31],  desc: 'Carved with the same spiral cut into the ruin columns.' },
+  { id: 's9',  name: 'Tidepool Shard',      icon: '🐚', zone: 'The Shoreline',    pos: [30, 38],   desc: 'The tide left it behind like a gift it meant you to find.' },
+  { id: 's10', name: 'Driftwood Shard',     icon: '🌊', zone: 'The Shoreline',    pos: [-36, 26],  desc: 'Salt-crusted and singing faintly of somewhere else.' },
+  { id: 's11', name: 'Terrace Shard',       icon: '☀️', zone: 'Obelisk Terrace',  pos: [5, -13],   desc: 'It points, always, toward the Obelisk — like a compass needle.' },
+  { id: 's12', name: 'Sanctuary Shard',     icon: '🏡', zone: 'Your Sanctuary',   pos: [20, 24],   desc: 'The first piece of home you ever found on this island.' },
+];
+export const LANDMARKS = [
+  { id: 'lm-forest', name: 'Whisperwood', icon: '🌲', desc: 'A pine forest old enough to have opinions.' },
+  { id: 'lm-waterfall', name: 'Mistfall Cascade', icon: '💦', desc: 'The island\'s heartbeat, falling forever.' },
+  { id: 'lm-cave', name: 'The Hollow Cave', icon: '🕳️', desc: 'Something slept here once. Politely, you don\'t ask what.' },
+  { id: 'lm-ruins', name: 'Sunken Ruins', icon: '🏛️', desc: 'Whoever built these loved spirals — and left in a hurry.' },
+];
+
+// ---------- Procedural canvas textures ----------
+function canvasTexture(size, draw) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  draw(cv.getContext('2d'), size);
+  const tx = new THREE.CanvasTexture(cv);
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  return tx;
+}
+function groundTexture() {
+  return canvasTexture(256, (g, s) => {
+    g.fillStyle = '#4a7c43'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 2600; i++) {
+      const sh = 90 + Math.random() * 70;
+      g.fillStyle = `rgba(${sh * 0.55},${sh},${sh * 0.5},${0.16 + Math.random() * 0.2})`;
+      g.fillRect(Math.random() * s, Math.random() * s, 2, 2 + Math.random() * 3);
+    }
+  });
+}
+function waterStreakTexture() {
+  const tx = canvasTexture(128, (g, s) => {
+    g.fillStyle = 'rgba(170,220,255,0.0)'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 60; i++) {
+      g.strokeStyle = `rgba(230,248,255,${0.25 + Math.random() * 0.5})`;
+      g.lineWidth = 1 + Math.random() * 2;
+      const x = Math.random() * s;
+      g.beginPath(); g.moveTo(x, Math.random() * s * 0.4); g.lineTo(x + (Math.random() - 0.5) * 4, s); g.stroke();
+    }
+  });
+  return tx;
+}
+
+// ---------- World construction ----------
+export function buildWorld(scene) {
+  const world = { shardMeshes: new Map(), updaters: [], interactables: [] };
+
+  // Sky, fog, lights
+  scene.background = new THREE.Color(0x87bfe8);
+  scene.fog = new THREE.Fog(0xa8cdea, 55, 150);
+  const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x3d6038, 0.95); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d8, 1.6);
+  sun.position.set(38, 55, 22); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -60; sun.shadow.camera.right = 60; sun.shadow.camera.top = 60; sun.shadow.camera.bottom = -60;
+  sun.shadow.camera.far = 160; sun.shadow.bias = -0.0006;
+  scene.add(sun); world.sun = sun;
+  const sunBall = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
+  sunBall.position.set(120, 150, -190); scene.add(sunBall);
+
+  // Terrain
+  const SEG = 120, SIZE = 150;
+  const terrGeo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+  terrGeo.rotateX(-Math.PI / 2);
+  const posAttr = terrGeo.attributes.position;
+  const colors = new Float32Array(posAttr.count * 3);
+  const cGrass = new THREE.Color(0x58a34c), cSand = new THREE.Color(0xd9c08a), cRock = new THREE.Color(0x8a8578), cDeep = new THREE.Color(0x2e5d46);
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i), z = posAttr.getZ(i);
+    const h = terrainHeight(x, z);
+    posAttr.setY(i, h);
+    const r = Math.hypot(x, z);
+    let c = cGrass.clone();
+    if (h < 0.9) c = cSand.clone().lerp(cGrass, Math.max(0, h / 0.9));
+    if (h > 6.5) c = cRock.clone().lerp(cGrass, Math.max(0, (10 - h) / 3.5));
+    if (r > 52) c = cSand.clone().lerp(cDeep, smoothstep(52, 62, r));
+    const jitter = 0.92 + Math.random() * 0.16;
+    colors[i * 3] = c.r * jitter; colors[i * 3 + 1] = c.g * jitter; colors[i * 3 + 2] = c.b * jitter;
+  }
+  terrGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  terrGeo.computeVertexNormals();
+  const gtex = groundTexture(); gtex.repeat.set(28, 28);
+  const terrain = new THREE.Mesh(terrGeo, new THREE.MeshStandardMaterial({ map: gtex, vertexColors: true, roughness: 1 }));
+  terrain.receiveShadow = true; scene.add(terrain);
+
+  // Sea
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(160, 48),
+    new THREE.MeshPhongMaterial({ color: 0x2e7fc2, transparent: true, opacity: 0.82, shininess: 140, specular: 0x99d4ff }));
+  sea.rotation.x = -Math.PI / 2; sea.position.y = 0.35; scene.add(sea);
+  world.updaters.push((t) => { sea.material.opacity = 0.78 + Math.sin(t * 0.7) * 0.05; });
+
+  // Plunge pool
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(6.4, 28),
+    new THREE.MeshPhongMaterial({ color: 0x3fa7d6, transparent: true, opacity: 0.85, shininess: 160 }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(-15, 0.5, -27); scene.add(pool);
+
+  // ---- Trees ----
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 1 });
+  const leafMats = [0x2f7a3d, 0x3c8a44, 0x57a047, 0x2a6e4f].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 1.6, 6);
+  const coneGeo = new THREE.ConeGeometry(1.6, 3.4, 7);
+  const blobGeo = new THREE.IcosahedronGeometry(1.5, 0);
+  function tree(x, z, s) {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat); trunk.position.y = 0.8; trunk.castShadow = true; g.add(trunk);
+    const mat = leafMats[Math.floor(Math.random() * leafMats.length)];
+    if (Math.random() < 0.55) {
+      const c1 = new THREE.Mesh(coneGeo, mat); c1.position.y = 3.1; c1.castShadow = true; g.add(c1);
+      const c2 = new THREE.Mesh(coneGeo, mat); c2.scale.setScalar(0.68); c2.position.y = 4.6; c2.castShadow = true; g.add(c2);
+    } else {
+      const b = new THREE.Mesh(blobGeo, mat); b.position.y = 2.9; b.castShadow = true; g.add(b);
+      const b2 = new THREE.Mesh(blobGeo, mat); b2.scale.setScalar(0.7); b2.position.set(0.8, 3.7, 0.3); g.add(b2);
+    }
+    g.position.set(x, terrainHeight(x, z) - 0.1, z);
+    g.scale.setScalar(s); g.rotation.y = Math.random() * Math.PI * 2;
+    scene.add(g);
+  }
+  let planted = 0, guard = 0;
+  while (planted < 85 && guard++ < 900) {
+    const a = Math.random() * Math.PI * 2, r = 8 + Math.random() * 44;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const h = terrainHeight(x, z);
+    if (h < 0.9 || h > 7.5) continue;
+    if (Math.hypot(x - 16, z - 20) < 8 || Math.hypot(x, z + 8) < 10 || Math.hypot(x, z - 14) < 6) continue;
+    if (Math.hypot(x + 14, z - 30) < 8 || Math.hypot(x + 15, z + 27) < 8) continue;
+    tree(x, z, 0.8 + Math.random() * 0.9); planted++;
+  }
+
+  // ---- Rocks ----
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x8d887c, roughness: 1, flatShading: true });
+  const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+  for (let i = 0; i < 34; i++) {
+    const a = Math.random() * Math.PI * 2, r = 10 + Math.random() * 44;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainHeight(x, z);
+    if (h < 0.7) continue;
+    const rock = new THREE.Mesh(rockGeo, rockMat);
+    rock.position.set(x, h + 0.1, z);
+    rock.scale.set(0.5 + Math.random() * 1.6, 0.4 + Math.random() * 1.1, 0.5 + Math.random() * 1.6);
+    rock.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    rock.castShadow = true; rock.receiveShadow = true; scene.add(rock);
+  }
+
+  // ---- Waterfall ----
+  const cliffMat = new THREE.MeshStandardMaterial({ color: 0x7b766b, roughness: 1, flatShading: true });
+  const cliff = new THREE.Mesh(new THREE.DodecahedronGeometry(7.5, 0), cliffMat);
+  cliff.scale.set(1.5, 1.05, 1.1); cliff.position.set(-19, 6.4, -35); cliff.castShadow = true; scene.add(cliff);
+  const cliff2 = new THREE.Mesh(new THREE.DodecahedronGeometry(5.5, 0), cliffMat);
+  cliff2.scale.set(1.3, 0.9, 1); cliff2.position.set(-10.5, 5.2, -34); scene.add(cliff2);
+  const wtex = waterStreakTexture();
+  const fallsMat = new THREE.MeshBasicMaterial({ map: wtex, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false, color: 0xcfeaff });
+  const falls = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 9.6, 1, 1), fallsMat);
+  falls.position.set(-15.4, 5.6, -31.6); falls.rotation.x = 0.1; scene.add(falls);
+  world.updaters.push((t, dt) => { wtex.offset.y -= dt * 0.85; });
+  // Foam particles
+  const foamN = 90, foamPos = new Float32Array(foamN * 3), foamVel = [];
+  for (let i = 0; i < foamN; i++) {
+    foamPos[i * 3] = -15.4 + (Math.random() - 0.5) * 3.6;
+    foamPos[i * 3 + 1] = 1 + Math.random() * 9;
+    foamPos[i * 3 + 2] = -31 + (Math.random() - 0.5) * 1.4;
+    foamVel.push(3.4 + Math.random() * 2.6);
+  }
+  const foamGeo = new THREE.BufferGeometry();
+  foamGeo.setAttribute('position', new THREE.BufferAttribute(foamPos, 3));
+  const foam = new THREE.Points(foamGeo, new THREE.PointsMaterial({ color: 0xeaf8ff, size: 0.34, transparent: true, opacity: 0.85 }));
+  scene.add(foam);
+  world.updaters.push((t, dt) => {
+    const p = foamGeo.attributes.position;
+    for (let i = 0; i < foamN; i++) {
+      let y = p.getY(i) - foamVel[i] * dt;
+      if (y < 0.6) { y = 9.6 + Math.random(); p.setX(i, -15.4 + (Math.random() - 0.5) * 3.6); }
+      p.setY(i, y);
+    }
+    p.needsUpdate = true;
+  });
+
+  // ---- Ruins ----
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xb0a58e, roughness: 0.95 });
+  const colGeo = new THREE.CylinderGeometry(0.55, 0.62, 4.6, 10);
+  const ruinPos = [[-19, 27], [-14, 26.4], [-9, 27], [-19, 34], [-9, 34], [-14, 35]];
+  ruinPos.forEach(([x, z], i) => {
+    const broken = i % 3 === 2;
+    const col = new THREE.Mesh(colGeo, stoneMat);
+    col.scale.y = broken ? 0.45 : 1;
+    col.position.set(x, terrainHeight(x, z) + 2.3 * col.scale.y, z);
+    if (i === 4) { col.rotation.z = Math.PI / 2.15; col.position.y = terrainHeight(x, z) + 0.7; }
+    col.castShadow = true; col.receiveShadow = true; scene.add(col);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.4, 1.5), stoneMat);
+    cap.position.set(x, terrainHeight(x, z) + (broken ? 2.2 : 4.85), z); cap.castShadow = true; scene.add(cap);
+  });
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.55, 1.4), stoneMat);
+  lintel.position.set(-14, terrainHeight(-14, 26.4) + 5.1, 26.4); lintel.castShadow = true; scene.add(lintel);
+
+  // ---- Cave (rock shell over the mound's west face) ----
+  const caveMat = new THREE.MeshStandardMaterial({ color: 0x5d594f, roughness: 1, flatShading: true, side: THREE.DoubleSide });
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(7.6, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), caveMat);
+  shell.position.set(41, terrainHeight(41, 3) - 1.6, 3); shell.rotation.y = Math.PI / 2; shell.castShadow = true; scene.add(shell);
+  const caveMouth = new THREE.Mesh(new THREE.CircleGeometry(3.1, 20), new THREE.MeshBasicMaterial({ color: 0x060a12 }));
+  caveMouth.position.set(34.6, terrainHeight(36, 3) + 1.4, 3); caveMouth.rotation.y = -Math.PI / 2 + 0.35; scene.add(caveMouth);
+  // Glowing cave crystals
+  const crysMat = new THREE.MeshStandardMaterial({ color: 0x9be7ff, emissive: 0x3fa7d6, emissiveIntensity: 1.6 });
+  [[39, 0], [43, 6], [40, 8]].forEach(([x, z]) => {
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.5), crysMat);
+    cr.position.set(x, terrainHeight(x, z) + 0.6, z); cr.rotation.set(0.4, 1, 0.2); scene.add(cr);
+  });
+
+  // ---- Temple / Obelisk ----
+  const temple = new THREE.Group();
+  const baseH = terrainHeight(0, -8);
+  const steps = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 8.6, 0.7, 8), stoneMat);
+  steps.position.set(0, baseH + 0.2, -8); steps.receiveShadow = true; scene.add(steps);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.1, 0.9), stoneMat);
+    st.position.set(Math.cos(a) * 6.4, baseH + 1.8, -8 + Math.sin(a) * 6.4);
+    st.castShadow = true; scene.add(st);
+  }
+  const obeliskMat = new THREE.MeshStandardMaterial({ color: 0x2c3550, roughness: 0.4, metalness: 0.35 });
+  const obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.5, 9.2, 4), obeliskMat);
+  obelisk.position.set(0, baseH + 5.2, -8); obelisk.rotation.y = Math.PI / 4; obelisk.castShadow = true;
+  temple.add(obelisk); scene.add(temple);
+  world.obeliskPos = new THREE.Vector3(0, baseH, -8);
+  const obCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.95),
+    new THREE.MeshStandardMaterial({ color: 0x8a93a8, emissive: 0x222a3d, emissiveIntensity: 0.6 }));
+  obCrystal.position.set(0, baseH + 10.6, -8); scene.add(obCrystal);
+  world.obCrystal = obCrystal;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.5, 70, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beam.position.set(0, baseH + 38, -8); scene.add(beam);
+  world.beam = beam;
+  world.updaters.push((t) => {
+    obCrystal.rotation.y = t * 0.5;
+    obCrystal.position.y = baseH + 10.6 + Math.sin(t * 1.3) * 0.22;
+  });
+  world.interactables.push({ id: 'obelisk', pos: world.obeliskPos, radius: 4.6, label: 'Activate the Obelisk' });
+
+  // ---- Sanctuary ----
+  const sx = 16, sz = 20, sH = terrainHeight(sx, sz);
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 0.4, 9), stoneMat);
+  platform.position.set(sx, sH + 0.1, sz); platform.receiveShadow = true; scene.add(platform);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.15, 0.55), stoneMat);
+    st.position.set(sx + Math.cos(a) * 5.1, sH + 0.75, sz + Math.sin(a) * 5.1); st.castShadow = true; scene.add(st);
+  }
+  const sancStone = new THREE.Mesh(new THREE.OctahedronGeometry(0.85),
+    new THREE.MeshStandardMaterial({ color: 0xbfe9ff, emissive: 0x2b6cb0, emissiveIntensity: 0.35 }));
+  sancStone.position.set(sx, sH + 1.5, sz); scene.add(sancStone);
+  world.sanctuaryStone = sancStone;
+  world.sanctuaryPos = new THREE.Vector3(sx, sH, sz);
+  world.updaters.push((t) => { sancStone.rotation.y = t * 0.35; sancStone.position.y = sH + 1.5 + Math.sin(t * 1.1) * 0.14; });
+  world.interactables.push({ id: 'sanctuary', pos: world.sanctuaryPos, radius: 4.2, label: 'Awaken the Sanctuary Stone' });
+
+  // Sanctuary upgrade visuals (hidden until purchased)
+  const upgrades = new THREE.Group(); scene.add(upgrades);
+  const lanterns = new THREE.Group();
+  [[sx - 4, sz - 3], [sx + 4, sz - 3], [sx - 4, sz + 3.4], [sx + 4, sz + 3.4]].forEach(([x, z]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.5, 6), trunkMat);
+    post.position.set(x, terrainHeight(x, z) + 0.75, z); lanterns.add(post);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffe9a8, emissive: 0xffb84d, emissiveIntensity: 2.4 }));
+    lamp.position.set(x, terrainHeight(x, z) + 1.65, z); lanterns.add(lamp);
+  });
+  lanterns.visible = false; upgrades.add(lanterns);
+  const garden = new THREE.Group();
+  const gemCols = [0xff8fb2, 0x8fd0ff, 0xb0ffb0, 0xffe9a8, 0xd8b0ff, 0x8fffe9];
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2, rr = 2.6 + Math.random() * 1.8;
+    const x = sx + Math.cos(a) * rr, z = sz + Math.sin(a) * rr;
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.28 + Math.random() * 0.25),
+      new THREE.MeshStandardMaterial({ color: gemCols[i % gemCols.length], emissive: gemCols[i % gemCols.length], emissiveIntensity: 0.55 }));
+    gem.position.set(x, terrainHeight(x, z) + 0.55, z); garden.add(gem);
+  }
+  garden.visible = false; upgrades.add(garden);
+  const arch = new THREE.Group();
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9a83c, metalness: 0.75, roughness: 0.3 });
+  [-2.4, 2.4].forEach((off) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 3.6, 8), goldMat);
+    p.position.set(sx + off, terrainHeight(sx + off, sz - 4.6) + 1.8, sz - 4.6); p.castShadow = true; arch.add(p);
+  });
+  const beamTop = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.4, 0.5), goldMat);
+  beamTop.position.set(sx, terrainHeight(sx, sz - 4.6) + 3.75, sz - 4.6); beamTop.castShadow = true; arch.add(beamTop);
+  arch.visible = false; upgrades.add(arch);
+  world.upgradeVisuals = { lanterns, garden, arch };
+  world.updaters.push((t) => { if (garden.visible) garden.children.forEach((g2, i) => { g2.rotation.y = t * (0.4 + i * 0.07); }); });
+
+  // ---- Shards ----
+  const shardGeo = new THREE.OctahedronGeometry(0.55);
+  for (const s of SHARDS) {
+    const [x, z] = s.pos;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x9be7ff, emissive: 0x37b6ff, emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.1 });
+    const m = new THREE.Mesh(shardGeo, mat);
+    const y = Math.max(terrainHeight(x, z), 0.6) + 1.15;
+    m.position.set(x, y, z);
+    m.userData.baseY = y; m.userData.phase = Math.random() * Math.PI * 2;
+    scene.add(m);
+    world.shardMeshes.set(s.id, m);
+  }
+  world.updaters.push((t) => {
+    for (const m of world.shardMeshes.values()) {
+      if (!m.visible) continue;
+      m.rotation.y = t * 1.4 + m.userData.phase;
+      m.position.y = m.userData.baseY + Math.sin(t * 2 + m.userData.phase) * 0.22;
+    }
+  });
+
+  // ---- Clouds ----
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 });
+  const clouds = new THREE.Group();
+  for (let i = 0; i < 9; i++) {
+    const cl = new THREE.Group();
+    for (let j = 0; j < 3 + Math.floor(Math.random() * 3); j++) {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(2 + Math.random() * 2.6, 10, 8), cloudMat);
+      s.position.set(j * 2.6 - 3, Math.random() * 0.8, Math.random() * 1.6); s.scale.y = 0.45; cl.add(s);
+    }
+    cl.position.set((Math.random() - 0.5) * 190, 30 + Math.random() * 14, (Math.random() - 0.5) * 190);
+    clouds.add(cl);
+  }
+  scene.add(clouds);
+  world.updaters.push((t, dt) => { clouds.children.forEach((c, i) => { c.position.x += dt * (0.5 + i * 0.06); if (c.position.x > 120) c.position.x = -120; }); });
+
+  // Flowers (meadow sparkle)
+  const flowerGeo = new THREE.SphereGeometry(0.09, 6, 6);
+  const flowerMats = [0xff8fb2, 0xffe066, 0xffffff, 0xc39bff].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+  for (let i = 0; i < 130; i++) {
+    const a = Math.random() * Math.PI * 2, r = 4 + Math.random() * 40;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainHeight(x, z);
+    if (h < 0.9 || h > 6) continue;
+    const f = new THREE.Mesh(flowerGeo, flowerMats[i % 4]);
+    f.position.set(x, h + 0.16, z); scene.add(f);
+  }
+
+  return world;
+}
