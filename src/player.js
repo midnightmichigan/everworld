@@ -36,9 +36,34 @@ export class Player {
     this.armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.38, 3, 8), coat);
     this.armL.position.set(0.46, 1.12, 0); g.add(this.armL);
     this.armR = this.armL.clone(); this.armR.position.x = -0.46; g.add(this.armR);
+    // Outfit materials, kept for the supporter golden-outfit swap (setGolden).
+    this._outfit = [
+      { mat: coat, home: [coat.color.getHex(), coat.metalness, coat.roughness], gold: 0xd9a441 },
+      { mat: pack, home: [pack.color.getHex(), pack.metalness, pack.roughness], gold: 0x8a6414 },
+      { mat: hat.material, home: [hat.material.color.getHex(), hat.material.metalness, hat.material.roughness], gold: 0xe8b13a },
+    ];
+    this.golden = false;
     this.mesh = g;
     scene.add(g);
     this._syncMesh(0);
+  }
+
+  // Supporter golden outfit (Supporter Pack unlock): cosmetic only — swaps the
+  // coat, backpack, and hat materials to a metallic gold palette and back.
+  setGolden(on) {
+    this.golden = !!on;
+    for (const part of this._outfit) {
+      if (on) {
+        part.mat.color.setHex(part.gold);
+        part.mat.metalness = 0.55;
+        part.mat.roughness = 0.35;
+      } else {
+        part.mat.color.setHex(part.home[0]);
+        part.mat.metalness = part.home[1];
+        part.mat.roughness = part.home[2];
+      }
+      part.mat.needsUpdate = true;
+    }
   }
 
   _syncMesh(t) {

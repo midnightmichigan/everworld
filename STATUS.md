@@ -1,6 +1,6 @@
 # EVERWORLD — STATUS (single source of truth)
 
-Updated: 2026-10-21 ~00:10 EDT · Build phase: MVP prototype v1 · Expenses: **$0**
+Updated: 2026-10-25 (see the publish-ready prep section at the end) · Build phase: MVP prototype v1 · Expenses: **$0**
 
 ## Playable location
 
@@ -72,3 +72,38 @@ secondary sources citing itch.io payments docs). No accounts created, nothing su
 1. On the first egress window: vendor Three.js locally, push to GitHub Pages, fetch-verify the live URL (200), update this file with the URL.
 2. Real-device play-test on Dakota's iPhone (Add to Home Screen) + Xbox One Edge with controller; fix what it surfaces (esp. touch camera, performance, save persistence).
 3. Create the itch.io account (operation identity) and publish the free HTML5 build with donations on; then iterate toward the $4.99 Supporter Pack.
+
+## Publish-ready prep (2026-10-25, offline — egress still dead, nothing uploaded)
+
+Prepared in `~/workspace/everworld-release/` so a live window only has to
+upload, not create:
+
+- **ZIP-ROOT VERIFICATION: PASS.** `everworld-itch-html5.zip` (18 entries,
+  180,731 bytes) has `index.html` at the zip root — confirmed by exact name
+  match in the listing; no rebuild was needed for structure. The zip was
+  refreshed 2026-10-25 to include the golden-outfit code below (files dated
+  2026-10-25: `src/player.js`, `src/main.js`).
+- **Golden supporter outfit IMPLEMENTED in source:** `Player.setGolden(on)`
+  (`src/player.js`) swaps coat/pack/hat materials to a metallic gold palette;
+  `src/main.js` enables it via `?supporter=golden`, remembered in localStorage
+  (`everworld-supporter`). Off by default in the free build. All `src/*.js` +
+  `sw.js` pass `node --check` after the change.
+- **`itch-page-copy.md`** — full page copy (title, tagline, description using
+  only implemented features), pricing setup (free/PWYW, donations on, itch
+  share at default 10%, Collected payouts — never Direct/PayPal), genre/tags,
+  and the HTML5 upload-settings checklist.
+- **`supporter-pack-plan.md` + built pack** — `everworld-supporter-pack.zip`
+  (518,983 bytes, 27 files; folder copy alongside for inspection) containing:
+  the full game copy (locally served from the pack, all paths HTTP 200), the
+  golden-outfit `PLAY-GOLDEN.html`, two natively generated wallpapers
+  (1920×1080 + 1080×1920, dimensions verified), and
+  `EVERWORLD-Discovery-Journal.pdf` — a printable journal generated from the
+  game's own data (SHARDS/LANDMARKS extracted from `src/world.js`, UPGRADES
+  from `src/game.js`; schematic map drawn from the real coordinates).
+- **Soundtrack: NOT in the pack, deliberately.** Audio is live WebAudio
+  synthesis with no audio files; no soundtrack deliverable exists, and the
+  pack README says so to the buyer instead of promising one.
+- **Still needs a live window / Dakota:** itch.io account creation (his),
+  the upload itself + Draft-preview play-test (first true browser run),
+  GitHub Pages push, Three.js vendoring, and (only once earnings exist) the
+  itch tax interview before a first payout.

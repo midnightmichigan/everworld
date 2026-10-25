@@ -22,6 +22,15 @@ camera.position.set(0, 8, 26);
 const game = new GameState();
 const world = buildWorld(scene);
 const player = new Player(scene, { x: 0, z: 16 });
+
+// Supporter golden outfit unlock (ships with the Supporter Pack): opening the
+// game with ?supporter=golden enables it and remembers the choice locally.
+try {
+  if (new URLSearchParams(location.search).get('supporter') === 'golden') {
+    localStorage.setItem('everworld-supporter', 'golden');
+  }
+  if (localStorage.getItem('everworld-supporter') === 'golden') player.setGolden(true);
+} catch (e) { /* storage unavailable — standard outfit stays */ }
 const input = new Input(canvas);
 const audio = new AudioEngine();
 
