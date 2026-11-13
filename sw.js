@@ -1,12 +1,13 @@
 // EVERWORLD service worker — offline play after the first online load.
-// App shell is precached; the Three.js CDN module is runtime-cached cache-first
-// (it is version-pinned, so a cached copy stays valid). Bump VERSION to refresh.
-const VERSION = 'everworld-v1';
+// App shell is precached, including the vendored Three.js module
+// (vendor/three.module.min.js, three@0.160.0). Bump VERSION to refresh.
+const VERSION = 'everworld-v2';
 const SHELL = [
   './',
   './index.html',
   './style.css',
   './manifest.webmanifest',
+  './vendor/three.module.min.js',
   './src/main.js',
   './src/world.js',
   './src/player.js',
@@ -41,8 +42,8 @@ self.addEventListener('fetch', (event) => {
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
-        // Runtime-cache successful GETs (covers the pinned Three.js CDN module
-        // and any future same-version assets) for offline play.
+        // Runtime-cache successful GETs (any same-version assets not already
+        // in the precached shell) for offline play.
         if (res && (res.status === 200 || res.type === 'opaque')) {
           const copy = res.clone();
           caches.open(VERSION).then((cache) => cache.put(req, copy)).catch(() => {});
