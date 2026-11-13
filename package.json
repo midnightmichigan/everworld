@@ -4,7 +4,7 @@
   "description": "EVERWORLD — 3D exploration & discovery adventure (Three.js/WebGL, PWA)",
   "main": "src/main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node tools/validate.mjs"
   },
   "keywords": [],
   "author": "",

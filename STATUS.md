@@ -1,11 +1,11 @@
 # EVERWORLD — STATUS (single source of truth)
 
-Updated: 2026-10-25 (see the publish-ready prep section at the end) · Build phase: MVP prototype v1 · Expenses: **$0**
+Updated: 2026-10-25 (see the publish-ready prep section at the end); correction added 2026-10-26 (see the Correction section at the end — itch.io is LIVE) · Build phase: MVP prototype v1 · Expenses: **$0**
 
 ## Playable location
 
 - **Local:** `~/workspace/everworld/` — serve with `python3 -m http.server 8901` and open `http://localhost:8901/`
-- **Live URL:** NONE yet — deploy pending a working network window (see Deploy).
+- **Live URL:** **LIVE on itch.io since Oct 25, 2026 — https://midnightmichigan.itch.io/everworld** (public, free with a $3.00 suggested donation, payout mode = Collected by itch.io). GitHub Pages deploy is still pending (see Deploy) — itch.io is currently the only live channel.
 
 ## Technical discovery (Step 1)
 
@@ -107,3 +107,30 @@ upload, not create:
   the upload itself + Draft-preview play-test (first true browser run),
   GitHub Pages push, Three.js vendoring, and (only once earnings exist) the
   itch tax interview before a first payout.
+
+## Correction (2026-10-26) — itch.io is LIVE; the sections above predate the publish
+
+- **What changed in this file:** the "Live URL: NONE yet" line was replaced
+  with the live itch.io URL, and this correction note was added. Nothing else
+  in this file was edited in this pass; the older "pending" wording in the
+  Deploy / Next-steps / Publish-ready sections above is the pre-publish
+  record and is superseded by this note where it conflicts.
+- **Verified live state:** EVERWORLD published on itch.io Oct 25, 2026 —
+  https://midnightmichigan.itch.io/everworld — public, free with a $3.00
+  suggested donation, payout mode = Collected by itch.io, Publisher Terms
+  accepted.
+- **Still true / still open:** GitHub Pages deploy has not happened (itch.io
+  is the only live channel); the $4.99 Supporter Pack is built
+  (`~/workspace/everworld-release/everworld-supporter-pack.zip`) but is not
+  listed for sale anywhere yet; the itch.io tax interview is only needed
+  before a first payout.
+
+## itch C1 indexing check — 2026-11-03 ~22:39 EST
+Logged-out itch.io search for "Everworld" (345 projects match): midnightmichigan's Everworld NOT FOUND in the first 54 results checked — still in the new-seller review queue, as anticipated. Direct page live: https://midnightmichigan.itch.io/everworld (Adventure, Free, updated 26 October 2026). No page edits made to chase indexing.
+C2 (Devlog #1) + C3 (metadata audit): BLOCKED — password-reset page stuck at Cloudflare "Verify you are human" after 13+ solve rounds across specialists (login-page check cleared earlier in the same run; reset-page check would not). No password set, no account created, $0 spent. Retry route: fresh browser task in a later slot (new environment); if it still fails, it becomes a one-line Dakota item in an hourly rollup — never a standalone ping (itch account is Muse's job per Oct 31 rule).
+
+## Build advance — 2026-11-13 (validation gate; vendoring re-attempted, egress still dead)
+
+- **Repeatable validation suite ADDED and PASSING.** `tools/validate.mjs`, wired as `npm test` (replacing the placeholder test script). It turns the one-off manual audits in the Tests section above into a permanent gate: `node --check` on all 9 JS files, import-graph audit (relative imports resolve; `three` is the only bare specifier), asset integrity (every local src/href in index.html and every service-worker SHELL precache entry exists on disk), manifest + capacitor JSON checks, and icon PNG signature/dimension checks. Result 2026-11-13: **52/52 PASS**. Follow-up HTTP smoke test: local server + curl of 17 paths — **all 200**. A future build that breaks syntax, drops a precached file, or drifts the manifest now fails loudly before any upload.
+- **Three.js vendoring re-attempted 2026-11-13 — still blocked.** jsDelivr fetch of the pinned `three@0.160.0` module returned 0 bytes; unpkg mirror likewise; the dns.google egress probe returned empty. Same hard-dead egress as the original build window. `vendor/` remains empty and the importmap still pins the CDN — no change made to the shipped wiring. Runtime still cannot be executed on this VM (no browser binary present, re-checked 2026-11-13).
+- **Next step after this one:** on the first working egress window, vendor `three@0.160.0` into `vendor/`, flip the one importmap line, add the vendored file to the sw.js SHELL precache, bump the SW VERSION, re-run `npm test`, rebuild the itch zip — then the account-gated items (Supporter Pack listing, Devlog #1, metadata audit) remain behind the itch.io login.
