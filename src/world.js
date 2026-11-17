@@ -23,6 +23,10 @@ export function terrainHeight(x, z) {
   h += 8.5 * gauss(x, z, -22, -42, 13);
   // Plunge pool basin below the falls
   h = blendTo(h, 0.1, gauss(x, z, -15, -27, 6.5) * 0.85);
+  // Ember Springs basin (north-east)
+  h = blendTo(h, 1.05, gauss(x, z, 26, -26, 9.5) * 0.9);
+  // Geyser mound at the basin's west edge
+  h += 2.6 * gauss(x, z, 21, -32, 4.5);
   // Cave mound (east)
   h += 5.2 * gauss(x, z, 41, 3, 10);
   // Ruins terrace (south)
@@ -37,6 +41,7 @@ export function zoneAt(x, z) {
   if (Math.hypot(x - 41, z - 3) < 12) return { id: 'cave', label: 'The Hollow Cave' };
   if (Math.hypot(x, z - (-8)) < 12 && Math.hypot(x - 0, z - (-8)) < 12) return { id: 'temple', label: 'Obelisk Terrace' };
   if (Math.hypot(x - 16, z - 20) < 10) return { id: 'sanctuary', label: 'Your Sanctuary' };
+  if (Math.hypot(x - 26, z - (-26)) < 11) return { id: 'springs', label: 'Ember Springs' };
   if (Math.hypot(x + 14, z - 30) < 12) return { id: 'ruins', label: 'Sunken Ruins' };
   if (x < -12 && z > -20 && z < 26) return { id: 'forest', label: 'Whisperwood' };
   if (Math.hypot(x, z) > 44) return { id: 'shore', label: 'The Shoreline' };
@@ -57,12 +62,16 @@ export const SHARDS = [
   { id: 's10', name: 'Driftwood Shard',     icon: '🌊', zone: 'The Shoreline',    pos: [-36, 26],  desc: 'Salt-crusted and singing faintly of somewhere else.' },
   { id: 's11', name: 'Terrace Shard',       icon: '☀️', zone: 'Obelisk Terrace',  pos: [5, -13],   desc: 'It points, always, toward the Obelisk — like a compass needle.' },
   { id: 's12', name: 'Sanctuary Shard',     icon: '🏡', zone: 'Your Sanctuary',   pos: [20, 24],   desc: 'The first piece of home you ever found on this island.' },
+  { id: 's13', name: 'Ember Shard',         icon: '🔥', zone: 'Ember Springs',    pos: [23.5, -28.5], desc: 'Warm as a held hand. The springs keep it at exactly bath temperature.' },
+  { id: 's14', name: 'Steamglass Shard',    icon: '🌫️', zone: 'Ember Springs',    pos: [31.5, -24],   desc: 'Frosted like glass breathed on — though nothing here ever gets cold.' },
+  { id: 's15', name: 'Geyser Shard',        icon: '⛲', zone: 'Ember Springs',    pos: [21, -30.5],   desc: 'It ticks softly, building pressure, then sighs it all away.' },
 ];
 export const LANDMARKS = [
   { id: 'lm-forest', name: 'Whisperwood', icon: '🌲', desc: 'A pine forest old enough to have opinions.' },
   { id: 'lm-waterfall', name: 'Mistfall Cascade', icon: '💦', desc: 'The island\'s heartbeat, falling forever.' },
   { id: 'lm-cave', name: 'The Hollow Cave', icon: '🕳️', desc: 'Something slept here once. Politely, you don\'t ask what.' },
   { id: 'lm-ruins', name: 'Sunken Ruins', icon: '🏛️', desc: 'Whoever built these loved spirals — and left in a hurry.' },
+  { id: 'lm-springs', name: 'Ember Springs', icon: '♨️', desc: 'The island runs hot here — water rises steaming from stone that never cools.' },
 ];
 
 // ---------- Procedural canvas textures ----------
@@ -178,6 +187,7 @@ export function buildWorld(scene) {
     if (h < 0.9 || h > 7.5) continue;
     if (Math.hypot(x - 16, z - 20) < 8 || Math.hypot(x, z + 8) < 10 || Math.hypot(x, z - 14) < 6) continue;
     if (Math.hypot(x + 14, z - 30) < 8 || Math.hypot(x + 15, z + 27) < 8) continue;
+    if (Math.hypot(x - 26, z + 26) < 9) continue;
     tree(x, z, 0.8 + Math.random() * 0.9); planted++;
   }
 
@@ -244,6 +254,72 @@ export function buildWorld(scene) {
   });
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.55, 1.4), stoneMat);
   lintel.position.set(-14, terrainHeight(-14, 26.4) + 5.1, 26.4); lintel.castShadow = true; scene.add(lintel);
+
+  // ---- Ember Springs (hot-spring basin, north-east) ----
+  // Stepping-stone trail in from the Obelisk Terrace edge — the zone's entry point.
+  const stepGeo = new THREE.CylinderGeometry(0.85, 0.95, 0.16, 8);
+  [[8, -14], [11, -16.5], [14, -18.5], [17, -20], [20, -21.5]].forEach(([x, z]) => {
+    const st = new THREE.Mesh(stepGeo, stoneMat);
+    st.position.set(x, terrainHeight(x, z) + 0.06, z);
+    st.receiveShadow = true; scene.add(st);
+  });
+  // Steaming pools (warm mineral water over the flattened basin)
+  const springWaterMat = new THREE.MeshPhongMaterial({ color: 0x53c2b8, transparent: true, opacity: 0.82, shininess: 170, specular: 0xcffcf4 });
+  [[26, -26, 3.8], [31.5, -21.5, 2.6], [20.5, -21, 2.2]].forEach(([px, pz, pr]) => {
+    const sp = new THREE.Mesh(new THREE.CircleGeometry(pr, 26), springWaterMat);
+    sp.rotation.x = -Math.PI / 2;
+    sp.position.set(px, terrainHeight(px, pz) + 0.18, pz);
+    scene.add(sp);
+  });
+  world.updaters.push((t) => { springWaterMat.opacity = 0.78 + Math.sin(t * 0.9 + 1.7) * 0.05; });
+  // Stone rim around the main pool
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.22, 8, 28), stoneMat);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.set(26, terrainHeight(26, -26) + 0.16, -26);
+  rim.castShadow = true; rim.receiveShadow = true; scene.add(rim);
+  // Geyser cone on the mound
+  const geyser = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.6, 8), cliffMat);
+  geyser.position.set(21, terrainHeight(21, -32) + 1.1, -32);
+  geyser.castShadow = true; scene.add(geyser);
+  // Glowing amber crystals around the pools (pulse gently, like the cave crystals)
+  const amberMat = new THREE.MeshStandardMaterial({ color: 0xffc46b, emissive: 0xff8c2e, emissiveIntensity: 1.3 });
+  [[28.5, -29.5, 0.65], [23, -29, 0.45], [30, -23.5, 0.5], [24.5, -20.5, 0.38]].forEach(([x, z, s]) => {
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(s), amberMat);
+    cr.position.set(x, terrainHeight(x, z) + s * 0.7, z);
+    cr.rotation.set(0.3, Math.random() * 3, 0.15);
+    cr.castShadow = true; scene.add(cr);
+  });
+  world.updaters.push((t) => { amberMat.emissiveIntensity = 1.15 + Math.sin(t * 1.6) * 0.3; });
+  // Steam particles rising off the pools and the geyser (foam pattern, inverted)
+  const steamAnchors = [[26, -26], [31.5, -21.5], [21, -32]];
+  const steamN = 70, steamPos = new Float32Array(steamN * 3), steamVel = [], steamBase = [];
+  for (let i = 0; i < steamN; i++) {
+    const a = steamAnchors[i % steamAnchors.length];
+    const base = terrainHeight(a[0], a[1]) + 0.4;
+    steamBase.push(base);
+    steamPos[i * 3] = a[0] + (Math.random() - 0.5) * 2.2;
+    steamPos[i * 3 + 1] = base + Math.random() * 3.4;
+    steamPos[i * 3 + 2] = a[1] + (Math.random() - 0.5) * 2.2;
+    steamVel.push(0.55 + Math.random() * 0.7);
+  }
+  const steamGeo = new THREE.BufferGeometry();
+  steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPos, 3));
+  const steam = new THREE.Points(steamGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.5, transparent: true, opacity: 0.38, depthWrite: false }));
+  scene.add(steam);
+  world.updaters.push((t, dt) => {
+    const p = steamGeo.attributes.position;
+    for (let i = 0; i < steamN; i++) {
+      let y = p.getY(i) + steamVel[i] * dt;
+      if (y > steamBase[i] + 3.8) {
+        const a = steamAnchors[i % steamAnchors.length];
+        y = steamBase[i] + 0.2;
+        p.setX(i, a[0] + (Math.random() - 0.5) * 2.2);
+        p.setZ(i, a[1] + (Math.random() - 0.5) * 2.2);
+      }
+      p.setY(i, y);
+    }
+    p.needsUpdate = true;
+  });
 
   // ---- Cave (rock shell over the mound's west face) ----
   const caveMat = new THREE.MeshStandardMaterial({ color: 0x5d594f, roughness: 1, flatShading: true, side: THREE.DoubleSide });
