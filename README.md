@@ -15,8 +15,8 @@ python3 -m http.server 8901
 # then open http://localhost:8901/
 ```
 
-The game loads Three.js (pinned `three@0.160.0`) from the jsDelivr CDN on first
-load; the service worker caches everything, so replays work fully offline.
+The game bundles Three.js (pinned `three@0.160.0`) locally in `vendor/`, so it
+runs fully offline from the first launch; the service worker caches the rest.
 
 ## Controls
 
@@ -27,7 +27,7 @@ load; the service worker caches everything, so replays work fully offline.
 ## The game
 
 Explore a hand-built island — meadow, pine forest, waterfall, a hollow cave,
-sunken ruins, and a sleeping Obelisk. Awaken your Sanctuary, gather 12 Discovery
+sunken ruins, steaming hot springs, and a sleeping Obelisk. Awaken your Sanctuary, gather 15 Discovery
 Shards, earn XP to gain Resonance, and unlock the Obelisk finale. Spend shards on
 visible Sanctuary upgrades (lanterns, crystal garden, golden arch). Progress
 auto-saves to your browser (localStorage).
