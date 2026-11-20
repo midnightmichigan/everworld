@@ -362,7 +362,11 @@ export function buildWorld(scene) {
     obCrystal.rotation.y = t * 0.5;
     obCrystal.position.y = baseH + 10.6 + Math.sin(t * 1.3) * 0.22;
   });
-  world.interactables.push({ id: 'obelisk', pos: world.obeliskPos, radius: 4.6, label: 'Activate the Obelisk' });
+  // Same too-tight pattern as the Sanctuary Stone: the temple steps platform top
+  // radius is 7.6 and the pillar ring stands at 6.4, so 4.6 gave no prompt to a
+  // player standing on the platform inside the pillars. 7.0 covers the platform
+  // where players stand, kept just inside the platform edge. (Fix 2026-11-18)
+  world.interactables.push({ id: 'obelisk', pos: world.obeliskPos, radius: 7.0, label: 'Activate the Obelisk' });
 
   // ---- Sanctuary ----
   const sx = 16, sz = 20, sH = terrainHeight(sx, sz);
@@ -379,7 +383,10 @@ export function buildWorld(scene) {
   world.sanctuaryStone = sancStone;
   world.sanctuaryPos = new THREE.Vector3(sx, sH, sz);
   world.updaters.push((t) => { sancStone.rotation.y = t * 0.35; sancStone.position.y = sH + 1.5 + Math.sin(t * 1.1) * 0.14; });
-  world.interactables.push({ id: 'sanctuary', pos: world.sanctuaryPos, radius: 4.2, label: 'Awaken the Sanctuary Stone' });
+  // Interact radius must cover the whole stone circle: platform top radius is 5.6
+  // and the standing-stone ring sits at 5.1, so 4.2 left players standing in the
+  // circle with no prompt. 6.5 = platform size, slightly beyond. (Fix 2026-11-18)
+  world.interactables.push({ id: 'sanctuary', pos: world.sanctuaryPos, radius: 6.5, label: 'Awaken the Sanctuary Stone' });
 
   // Sanctuary upgrade visuals (hidden until purchased)
   const upgrades = new THREE.Group(); scene.add(upgrades);

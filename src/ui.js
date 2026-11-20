@@ -31,6 +31,7 @@ export class UI {
   refresh() {
     const g = this.game;
     this.$('shard-count').textContent = g.balance;
+    this.$('shard-noun').textContent = g.balance === 1 ? 'shard' : 'shards';
     const into = g.xp % XP_PER_LEVEL;
     this.$('xp-bar').style.width = `${(into / XP_PER_LEVEL) * 100}%`;
     this.$('xp-label').textContent = `Lv ${g.level} · ${g.xp} XP`;
@@ -57,14 +58,17 @@ export class UI {
     const g = this.game;
     const list = this.$('catalog-list');
     list.innerHTML = '';
-    const add = (icon, name, desc, found, sub) => {
+    const add = (icon, name, desc, found, hint) => {
       const d = document.createElement('div');
       d.className = 'cat-item' + (found ? '' : ' locked');
-      d.innerHTML = `<span class="cat-icon">${found ? icon : '❔'}</span><span><b>${found ? name : 'Undiscovered'}</b> — ${found ? desc : 'Keep exploring…'}</span>`;
+      d.innerHTML = `<span class="cat-icon">${found ? icon : '❔'}</span><span><b>${found ? name : 'Undiscovered'}</b> — ${found ? desc : hint}</span>`;
       list.appendChild(d);
     };
-    for (const s of SHARDS) add(s.icon, `${s.name} (${s.zone})`, s.desc, g.collected.has(s.id));
-    for (const lm of LANDMARKS) add(lm.icon, lm.name, lm.desc, g.landmarks.has(lm.id));
+    // Locked entries carry a where-to-look hint: a whole zone (Ember Springs,
+    // 3 of 15 shards) went unfound in the Nov 18 live playtest because nothing
+    // told the player it existed. The hint names the area, never the spot.
+    for (const s of SHARDS) add(s.icon, `${s.name} (${s.zone})`, s.desc, g.collected.has(s.id), `Somewhere in ${s.zone} — keep exploring…`);
+    for (const lm of LANDMARKS) add(lm.icon, lm.name, lm.desc, g.landmarks.has(lm.id), `${lm.name} is out there somewhere — keep exploring…`);
     const total = SHARDS.length + LANDMARKS.length;
     const found = g.collected.size + g.landmarks.size;
     const head = document.createElement('div');
