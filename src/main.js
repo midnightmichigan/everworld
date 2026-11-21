@@ -3,7 +3,7 @@ import { buildWorld, zoneAt, SHARDS, LANDMARKS, terrainHeight } from './world.js
 import { Player } from './player.js';
 import { Input } from './input.js';
 import { AudioEngine } from './audio.js';
-import { GameState } from './game.js';
+import { GameState, OFFERING_COST, OFFERING_MAX, OFFERING_SPEED_BONUS } from './game.js';
 import { UI } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -44,6 +44,14 @@ let paused = false;
 let playing = false;
 let finaleAnim = 0;
 
+// Starlight Offerings (post-finale shard sink): reveal the crown motes the
+// player has earned (4 per offering) and apply the stride blessing.
+function applyOfferings() {
+  world.starlightMotes.forEach((m, i) => { m.visible = i < game.offerings * 4; });
+  player.speedScale = 1 + game.offerings * OFFERING_SPEED_BONUS;
+}
+applyOfferings();
+
 function activateFinaleVisuals(animate = true) {
   world.obCrystal.material.emissive.setHex(0xffc84d);
   world.obCrystal.material.emissiveIntensity = 2.2;
@@ -59,6 +67,15 @@ const ui = new UI(game, {
   onVolume: (kind, v) => audio.setVolume(kind, v),
   onBuy: (id) => {
     const ev = [];
+    if (id === 'offering') {
+      if (game.offerShard(ev)) {
+        audio.craft();
+        applyOfferings();
+        ui.toast(`🌟 Starlight Offering ${game.offerings}/${OFFERING_MAX} — the Obelisk's crown grows, and your stride quickens!`);
+        ui.refresh();
+      }
+      return;
+    }
     if (game.buyUpgrade(id, ev)) {
       audio.craft();
       world.upgradeVisuals[id].visible = true;
@@ -162,7 +179,18 @@ function doInteract() {
     if (r === 'finale') handleEvents(events);
     else if (r === 'locked-early') ui.toast('🔒 The Obelisk sleeps. Awaken the Sanctuary first, then gather shards.');
     else if (r === 'locked-xp') ui.toast('🔒 The Obelisk hums… you need Level 2 Resonance. Gather more shards for XP.');
-    else ui.toast('🌌 The Obelisk shines over a wider universe.');
+    else {
+      // Post-finale, the Obelisk itself is the offering altar: pressing E
+      // here makes a Starlight Offering when the player can afford one.
+      const ev = [];
+      if (game.offerShard(ev)) {
+        audio.craft();
+        applyOfferings();
+        ui.toast(`🌟 Starlight Offering ${game.offerings}/${OFFERING_MAX} — the Obelisk's crown grows, and your stride quickens!`);
+        ui.refresh();
+      } else if (game.offerings >= OFFERING_MAX) ui.toast('🌌 The Obelisk blazes, fully crowned in starlight.');
+      else ui.toast(`🔷 The Obelisk accepts Starlight Offerings of ${OFFERING_COST} shards — you carry ${game.balance}.`);
+    }
   }
 }
 
@@ -262,7 +290,11 @@ function loop() {
     if (currentInteract) {
       let label = currentInteract.label;
       if (currentInteract.id === 'sanctuary' && game.questStage > 0) label = 'Visit your Sanctuary (⏸ for upgrades)';
-      if (currentInteract.id === 'obelisk' && game.questStage >= 3) label = 'Behold the Awakened Obelisk';
+      if (currentInteract.id === 'obelisk' && game.questStage >= 3) {
+        label = game.offerings >= OFFERING_MAX ? 'Behold the Crowned Obelisk'
+          : game.balance >= OFFERING_COST ? `Offer ${OFFERING_COST} shards — Starlight Offering ${game.offerings + 1}/${OFFERING_MAX}`
+          : 'The Awakened Obelisk (offerings need 2 shards)';
+      }
       const verb = input.usingTouch ? 'USE' : input.usingGamepad ? 'X' : 'E';
       ui.setInteractPrompt(`${verb} — ${label}`);
     } else ui.setInteractPrompt(null);

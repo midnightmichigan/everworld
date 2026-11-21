@@ -89,7 +89,9 @@ export class Player {
     let mx = rightX * input.moveX + fwdX * (-input.moveZ);
     let mz = rightZ * input.moveX + fwdZ * (-input.moveZ);
     const len = Math.hypot(mx, mz);
-    const speed = input.running ? 9.2 : 5.4;
+    // speedScale > 1 is the Starlight Offering stride blessing (main.js sets
+    // it from game.offerings, +5% per offering); 1 = unblessed.
+    const speed = (input.running ? 9.2 : 5.4) * (this.speedScale || 1);
     if (len > 0.05) {
       mx /= Math.max(1, len); mz /= Math.max(1, len);
       const targetFacing = Math.atan2(mx, mz);

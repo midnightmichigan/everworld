@@ -1,5 +1,5 @@
 import { SHARDS, LANDMARKS } from './world.js';
-import { UPGRADES, XP_PER_LEVEL } from './game.js';
+import { UPGRADES, XP_PER_LEVEL, OFFERING_COST, OFFERING_MAX } from './game.js';
 
 // DOM/HUD wiring. Callbacks are supplied by main.js.
 export class UI {
@@ -52,6 +52,23 @@ export class UI {
       if (btn) btn.addEventListener('click', () => this.cb.onBuy(up.id));
       list.appendChild(row);
     }
+    // Starlight Offering — the repeatable post-finale sink (game.js). Unlike
+    // the one-time upgrades above, its button stays live until the crown is
+    // complete; before the finale it explains its own gate instead of
+    // silently disabling. The same purchase is offered at the Obelisk itself.
+    const orow = document.createElement('div'); orow.className = 'shop-row';
+    const odesc = `🌟 <b>Starlight Offering</b> — Crown the awakened Obelisk in orbiting starlight; each offering quickens your stride (+5%). Offered ${g.offerings}/${OFFERING_MAX}.`;
+    if (!g.finaleDone) {
+      orow.innerHTML = `<span>${odesc}</span><span class="owned">Awaken the Obelisk first</span>`;
+    } else if (g.offerings >= OFFERING_MAX) {
+      orow.innerHTML = `<span>${odesc}</span><span class="owned">COMPLETE ✓</span>`;
+    } else {
+      orow.innerHTML = `<span>${odesc}</span>` +
+        `<button ${g.balance < OFFERING_COST ? 'disabled' : ''}>Offer · 🔷${OFFERING_COST}</button>`;
+      const obtn = orow.querySelector('button');
+      if (obtn) obtn.addEventListener('click', () => this.cb.onBuy('offering'));
+    }
+    list.appendChild(orow);
   }
 
   renderCatalog() {
