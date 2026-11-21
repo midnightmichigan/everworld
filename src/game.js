@@ -29,6 +29,7 @@ export class GameState {
     this.offerings = 0; // Starlight Offerings made at the Obelisk (post-finale sink)
     this.loreRead = false; // Firstkeeper's Lore Stone in Starwhisper Grove read (grants the firefly companions)
     this.lore2Read = false; // Secondkeeper's Lore Stone on the Shoreline read (grants the starlight trail)
+    this.lore3Read = false; // Meadowkeeper's Lore Stone in Sunspire Meadow read (grants the petal drift)
     this.upgrades = { lanterns: false, garden: false, arch: false };
     this.landmarks = new Set();
     this.started = false;
@@ -127,6 +128,19 @@ export class GameState {
     return 'read';
   }
 
+  // The Meadowkeeper's Lore Stone in Sunspire Meadow, west of the spawn
+  // hollow: the same one-time discovery pattern as the other two keepers'
+  // stones — 15 XP, off the quest line. Its cosmetic half (petals drifting
+  // around the player) is applied by main.js via player.setPetalDrift.
+  readLoreStone3(events) {
+    if (this.lore3Read) return 'already';
+    this.lore3Read = true;
+    this.addXP(15, events);
+    events.push({ type: 'lore3' });
+    this.save();
+    return 'read';
+  }
+
   buyUpgrade(id, events) {
     const up = UPGRADES.find((u) => u.id === id);
     if (!up || this.upgrades[id] || this.balance < up.cost) return false;
@@ -153,7 +167,7 @@ export class GameState {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         collected: [...this.collected], spent: this.spent, xp: this.xp,
-        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings, loreRead: this.loreRead, lore2Read: this.lore2Read,
+        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings, loreRead: this.loreRead, lore2Read: this.lore2Read, lore3Read: this.lore3Read,
         upgrades: this.upgrades, landmarks: [...this.landmarks], started: this.started,
       }));
     } catch (e) { /* storage unavailable — session-only play */ }
@@ -172,6 +186,7 @@ export class GameState {
       this.offerings = Math.min(OFFERING_MAX, d.offerings || 0);
       this.loreRead = !!d.loreRead; // absent in pre-grove saves — defaults unread
       this.lore2Read = !!d.lore2Read; // absent in pre-shoreline saves — defaults unread
+      this.lore3Read = !!d.lore3Read; // absent in pre-meadow saves — defaults unread
       this.upgrades = Object.assign({ lanterns: false, garden: false, arch: false }, d.upgrades);
       this.landmarks = new Set(d.landmarks || []);
       this.started = !!d.started;

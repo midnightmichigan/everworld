@@ -75,6 +75,7 @@ export const LANDMARKS = [
   { id: 'lm-springs', name: 'Ember Springs', icon: '♨️', desc: 'The island runs hot here — water rises steaming from stone that never cools.' },
   { id: 'lm-grove', name: 'Starwhisper Grove', icon: '🌿', desc: 'A stone circle deep in the Whisperwood that the forest keeps to itself. Something is written there.' },
   { id: 'lm-shore', name: 'The Shoreline', icon: '🌊', desc: 'Where the island lets go of everything it holds. On the south-east shore, a second stone is written on.' },
+  { id: 'lm-meadow', name: 'Sunspire Meadow', icon: '🌼', desc: 'Where every journey on the island begins. West of the spawn hollow, a third stone is written on.' },
 ];
 
 // ---------- Procedural canvas textures ----------
@@ -188,6 +189,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x - 26, z + 26) < 9) continue;
     if (Math.hypot(x + 34, z - 2) < 8) continue; // Starwhisper Grove clearing stays open
     if (Math.hypot(x - 18, z - 42) < 6) continue; // Secondkeeper's stone clearing on the shore stays open
+    if (Math.hypot(x + 10, z - 18) < 6) continue; // Meadowkeeper's stone ring west of spawn stays open
     treeSpecs.push({
       x, z, y: h - 0.1,
       s: 0.8 + Math.random() * 0.9,
@@ -235,6 +237,7 @@ export function buildWorld(scene) {
     if (h < 0.7) continue;
     if (Math.hypot(x + 34, z - 2) < 6.5) continue; // keep the grove circle clear of stray rocks
     if (Math.hypot(x - 18, z - 42) < 5) continue; // keep the shore stone clear of stray rocks
+    if (Math.hypot(x + 10, z - 18) < 5) continue; // keep the meadow stone clear of stray rocks
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.position.set(x, h + 0.1, z);
     rock.scale.set(0.5 + Math.random() * 1.6, 0.4 + Math.random() * 1.1, 0.5 + Math.random() * 1.6);
@@ -441,6 +444,65 @@ export function buildWorld(scene) {
   world.updaters.push((t) => { lore2Rune.rotation.y = -t * 0.6; });
   world.loreStone2Pos = new THREE.Vector3(shx, shH, shz);
   world.interactables.push({ id: 'lorestone2', pos: world.loreStone2Pos, radius: 3.4, label: 'Read the Second Lore Stone' });
+
+  // ---- The Meadowkeeper's Lore Stone (Sunspire Meadow) ----
+  // The third lore stone, twin to the Firstkeeper's in Starwhisper Grove
+  // and the Secondkeeper's on the Shoreline. Sunspire Meadow was the last
+  // region with nothing of its own — one shard, no landmark, no
+  // interactable — so the stone stands in the open meadow west of the
+  // spawn hollow at (-10, 18), where every traveller arrives, catalogued
+  // by the new lm-meadow landmark. Reading it (interactable below) grants
+  // +15 XP and the petal drift cosmetic (player.js setPetalDrift). The
+  // trees/rocks above keep its ring clear.
+  const mx = -10, mz = 18, mH = terrainHeight(mx, mz);
+  // A low fairy ring of five short stones — the meadow's own silhouette,
+  // distinct from the grove's tall ring and the shore's seaward arc.
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.4;
+    const x = mx + Math.cos(a) * 3.1, z = mz + Math.sin(a) * 3.1;
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.95, 0.4), stoneMat);
+    st.position.set(x, terrainHeight(x, z) + 0.42, z);
+    st.rotation.set((Math.random() - 0.5) * 0.1, -a + Math.PI / 2, (Math.random() - 0.5) * 0.1);
+    st.castShadow = true; st.receiveShadow = true; scene.add(st);
+  }
+  const loreSlab3 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, 0.35), stoneMat);
+  loreSlab3.position.set(mx, mH + 0.95, mz); loreSlab3.rotation.x = -0.1; loreSlab3.rotation.z = -0.03;
+  loreSlab3.castShadow = true; loreSlab3.receiveShadow = true; scene.add(loreSlab3);
+  // The rune: rose, where the Firstkeeper's is green and the Secondkeeper's
+  // amber — the three stones are tellable apart at a glance. It pulses
+  // gently while unread; main.js raises its glow for good once read
+  // (applyLoreStone3).
+  const lore3RuneMat = new THREE.MeshStandardMaterial({ color: 0xffd3e2, emissive: 0xff5c8a, emissiveIntensity: 0.9, roughness: 0.3 });
+  const lore3Rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), lore3RuneMat);
+  lore3Rune.position.set(mx, mH + 1.35, mz + 0.26); scene.add(lore3Rune);
+  world.lore3RuneMat = lore3RuneMat;
+  world.updaters.push((t) => { lore3Rune.rotation.y = t * 0.45; });
+  world.loreStone3Pos = new THREE.Vector3(mx, mH, mz);
+  world.interactables.push({ id: 'lorestone3', pos: world.loreStone3Pos, radius: 3.4, label: 'Read the Third Lore Stone' });
+  // Petals drifting over the ring (the grove fireflies' particle pattern,
+  // slower and lower, on the meadow wind)
+  const petN = 30, petPos = new Float32Array(petN * 3), petBase = [], petPhase = [];
+  for (let i = 0; i < petN; i++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.random() * 4.4;
+    const bx = mx + Math.cos(a) * rr, bz = mz + Math.sin(a) * rr;
+    petBase.push([bx, terrainHeight(bx, bz), bz]);
+    petPhase.push(Math.random() * Math.PI * 2);
+    petPos[i * 3] = bx; petPos[i * 3 + 1] = petBase[i][1] + 0.7 + Math.random() * 1.4; petPos[i * 3 + 2] = bz;
+  }
+  const petGeo = new THREE.BufferGeometry();
+  petGeo.setAttribute('position', new THREE.BufferAttribute(petPos, 3));
+  const petals = new THREE.Points(petGeo, new THREE.PointsMaterial({ color: 0xffc2d9, size: 0.2, transparent: true, opacity: 0.85, depthWrite: false }));
+  scene.add(petals);
+  world.updaters.push((t) => {
+    const p = petGeo.attributes.position;
+    for (let i = 0; i < petN; i++) {
+      const [bx, by, bz] = petBase[i], ph = petPhase[i];
+      p.setX(i, bx + Math.sin(t * 0.3 + ph) * 0.8);
+      p.setY(i, by + 1.2 + Math.sin(t * 0.55 + ph * 1.3) * 0.45);
+      p.setZ(i, bz + Math.cos(t * 0.26 + ph) * 0.8);
+    }
+    p.needsUpdate = true;
+  });
 
   // ---- Cave (rock shell over the mound's west face) ----
   const caveMat = new THREE.MeshStandardMaterial({ color: 0x5d594f, roughness: 1, flatShading: true, side: THREE.DoubleSide });

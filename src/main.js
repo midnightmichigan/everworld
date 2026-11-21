@@ -72,6 +72,16 @@ function applyLoreStone2() {
 }
 applyLoreStone2();
 
+// The Meadowkeeper's Lore Stone in Sunspire Meadow: same restore pattern —
+// the petal drift travels with the player, and the rose rune keeps the
+// brighter glow it took on when first read.
+function applyLoreStone3() {
+  if (!game.lore3Read) return;
+  player.setPetalDrift(true);
+  world.lore3RuneMat.emissiveIntensity = 2.2;
+}
+applyLoreStone3();
+
 function activateFinaleVisuals(animate = true) {
   world.obCrystal.material.emissive.setHex(0xffc84d);
   world.obCrystal.material.emissiveIntensity = 2.2;
@@ -227,13 +237,21 @@ function doInteract() {
       handleEvents(events);
       ui.toast('📜 “The Firstkeeper watched the grove. I watched the tide — everything the island lets go of, it first teaches to shine.” — Starlight gathers at your heels as you walk. (+15 XP)', 5600);
     } else ui.toast('📜 The Second Lore Stone’s runes glow softly. The shore remembers you.');
+  } else if (currentInteract.id === 'lorestone3') {
+    const r = game.readLoreStone3(events);
+    if (r === 'read') {
+      applyLoreStone3();
+      audio.unlock();
+      handleEvents(events);
+      ui.toast('📜 “The grove-keeper watched the trees, and the shore-keeper watched the tide. I kept the meadow, where every journey starts — so no traveller would ever begin alone.” — Petals rise to drift with you. (+15 XP)', 5600);
+    } else ui.toast('📜 The Third Lore Stone’s runes glow softly. The meadow remembers you.');
   }
 }
 
 // ---------- Objective guidance (HUD compass + in-world beacon) ----------
 // Zone anchor points for landmark objectives (mirrors the zoneAt centers in
 // world.js; landmarks carry no coordinates of their own).
-const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26], 'lm-grove': [-34, -2], 'lm-shore': [18, 42] };
+const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26], 'lm-grove': [-34, -2], 'lm-shore': [18, 42], 'lm-meadow': [-10, 18] };
 const _camDir = new THREE.Vector3();
 // Proximity ping: inside PING_RANGE of the objective, a soft audio cue
 // repeats — its interval shrinking (and strength rising) as the player
@@ -328,6 +346,7 @@ function loop() {
       if (currentInteract.id === 'sanctuary' && game.questStage > 0) label = 'Visit your Sanctuary (⏸ for upgrades)';
       if (currentInteract.id === 'lorestone' && game.loreRead) label = 'The Firstkeeper’s Lore Stone';
       if (currentInteract.id === 'lorestone2' && game.lore2Read) label = 'The Secondkeeper’s Lore Stone';
+      if (currentInteract.id === 'lorestone3' && game.lore3Read) label = 'The Meadowkeeper’s Lore Stone';
       if (currentInteract.id === 'obelisk' && game.questStage >= 3) {
         label = game.offerings >= OFFERING_MAX ? 'Behold the Crowned Obelisk'
           : game.balance >= OFFERING_COST ? `Offer ${OFFERING_COST} shards — Starlight Offering ${game.offerings + 1}/${OFFERING_MAX}`

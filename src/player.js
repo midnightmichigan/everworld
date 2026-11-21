@@ -72,6 +72,21 @@ export class Player {
     this.trail.frustumCulled = false; // points span wherever the player has walked
     scene.add(this.trail);
     this.trailOn = false;
+    // Petal drift — the Meadowkeeper's Lore Stone cosmetic reward
+    // (setPetalDrift): four soft flattened petals that circle the explorer
+    // at waist height on a wider, slower orbit than the fireflies' head
+    // ring. Hidden until earned in Sunspire Meadow; purely decorative.
+    this.petals = new THREE.Group();
+    const petalMat = new THREE.MeshBasicMaterial({ color: 0xffb7d5 });
+    this._petalMotes = [];
+    for (let i = 0; i < 4; i++) {
+      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), petalMat);
+      petal.scale.y = 0.45; // flattened, petal-like
+      this.petals.add(petal); this._petalMotes.push(petal);
+    }
+    this.petals.visible = false;
+    g.add(this.petals);
+    this.petalsOn = false;
     this.mesh = g;
     scene.add(g);
     this._syncMesh(0);
@@ -90,6 +105,13 @@ export class Player {
   setStarlightTrail(on) {
     this.trailOn = !!on;
     if (!this.trailOn) { this._trailPts.length = 0; this.trail.visible = false; }
+  }
+
+  // Petal drift on/off (Meadowkeeper's Lore Stone reward, restored from
+  // the save by main.js on load). Cosmetic only — no gameplay effect.
+  setPetalDrift(on) {
+    this.petalsOn = !!on;
+    this.petals.visible = this.petalsOn;
   }
 
   // Supporter golden outfit (Supporter Pack unlock): cosmetic only — swaps the
@@ -124,6 +146,13 @@ export class Player {
       this._flyMotes.forEach((mote, i) => {
         const a = t * 1.4 + i * (Math.PI * 2 / 3);
         mote.position.set(Math.cos(a) * 0.55, 1.85 + Math.sin(t * 2 + i * 1.7) * 0.12, Math.sin(a) * 0.55);
+      });
+    }
+    if (this.petalsOn) {
+      this._petalMotes.forEach((mote, i) => {
+        const a = t * 0.7 + i * (Math.PI * 2 / 4);
+        mote.position.set(Math.cos(a) * 0.85, 1.0 + Math.sin(t * 1.3 + i * 2.1) * 0.25, Math.sin(a) * 0.85);
+        mote.rotation.y = a;
       });
     }
   }
