@@ -43,9 +43,29 @@ export class Player {
       { mat: hat.material, home: [hat.material.color.getHex(), hat.material.metalness, hat.material.roughness], gold: 0xe8b13a },
     ];
     this.golden = false;
+    // Firefly companions — the Lore Stone's cosmetic reward (setFireflies):
+    // three small glowing motes that orbit the explorer's head. Hidden until
+    // earned in Starwhisper Grove; purely decorative, like the golden outfit.
+    this.fireflies = new THREE.Group();
+    const flyMat = new THREE.MeshBasicMaterial({ color: 0xd8ffa8 });
+    this._flyMotes = [];
+    for (let i = 0; i < 3; i++) {
+      const mote = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), flyMat);
+      this.fireflies.add(mote); this._flyMotes.push(mote);
+    }
+    this.fireflies.visible = false;
+    g.add(this.fireflies);
+    this.firefliesOn = false;
     this.mesh = g;
     scene.add(g);
     this._syncMesh(0);
+  }
+
+  // Firefly companions on/off (Lore Stone reward, restored from the save by
+  // main.js on load). Cosmetic only — no gameplay effect.
+  setFireflies(on) {
+    this.firefliesOn = !!on;
+    this.fireflies.visible = this.firefliesOn;
   }
 
   // Supporter golden outfit (Supporter Pack unlock): cosmetic only — swaps the
@@ -76,6 +96,12 @@ export class Player {
     const bob = this.grounded ? Math.abs(Math.sin(this._walkPhase || 0)) * Math.min(1, speed / 5) * 0.07 : 0;
     this.mesh.position.y = this.pos.y + bob;
     this.mesh.rotation.z = Math.sin(t * 0.9) * 0.012; // idle breathing sway
+    if (this.firefliesOn) {
+      this._flyMotes.forEach((mote, i) => {
+        const a = t * 1.4 + i * (Math.PI * 2 / 3);
+        mote.position.set(Math.cos(a) * 0.55, 1.85 + Math.sin(t * 2 + i * 1.7) * 0.12, Math.sin(a) * 0.55);
+      });
+    }
   }
 
   update(dt, input, audio) {

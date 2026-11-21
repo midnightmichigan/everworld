@@ -43,6 +43,7 @@ export function zoneAt(x, z) {
   if (Math.hypot(x - 16, z - 20) < 10) return { id: 'sanctuary', label: 'Your Sanctuary' };
   if (Math.hypot(x - 26, z - (-26)) < 11) return { id: 'springs', label: 'Ember Springs' };
   if (Math.hypot(x + 14, z - 30) < 12) return { id: 'ruins', label: 'Sunken Ruins' };
+  if (Math.hypot(x - (-34), z - (-2)) < 7) return { id: 'grove', label: 'Starwhisper Grove' };
   if (x < -12 && z > -20 && z < 26) return { id: 'forest', label: 'Whisperwood' };
   if (Math.hypot(x, z) > 44) return { id: 'shore', label: 'The Shoreline' };
   return { id: 'meadow', label: 'Sunspire Meadow' };
@@ -72,6 +73,7 @@ export const LANDMARKS = [
   { id: 'lm-cave', name: 'The Hollow Cave', icon: '🕳️', desc: 'Something slept here once. Politely, you don\'t ask what.' },
   { id: 'lm-ruins', name: 'Sunken Ruins', icon: '🏛️', desc: 'Whoever built these loved spirals — and left in a hurry.' },
   { id: 'lm-springs', name: 'Ember Springs', icon: '♨️', desc: 'The island runs hot here — water rises steaming from stone that never cools.' },
+  { id: 'lm-grove', name: 'Starwhisper Grove', icon: '🌿', desc: 'A stone circle deep in the Whisperwood that the forest keeps to itself. Something is written there.' },
 ];
 
 // ---------- Procedural canvas textures ----------
@@ -183,6 +185,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x - 16, z - 20) < 8 || Math.hypot(x, z + 8) < 10 || Math.hypot(x, z - 14) < 6) continue;
     if (Math.hypot(x + 14, z - 30) < 8 || Math.hypot(x + 15, z + 27) < 8) continue;
     if (Math.hypot(x - 26, z + 26) < 9) continue;
+    if (Math.hypot(x + 34, z - 2) < 8) continue; // Starwhisper Grove clearing stays open
     treeSpecs.push({
       x, z, y: h - 0.1,
       s: 0.8 + Math.random() * 0.9,
@@ -228,6 +231,7 @@ export function buildWorld(scene) {
     const a = Math.random() * Math.PI * 2, r = 10 + Math.random() * 44;
     const x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainHeight(x, z);
     if (h < 0.7) continue;
+    if (Math.hypot(x + 34, z - 2) < 6.5) continue; // keep the grove circle clear of stray rocks
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.position.set(x, h + 0.1, z);
     rock.scale.set(0.5 + Math.random() * 1.6, 0.4 + Math.random() * 1.1, 0.5 + Math.random() * 1.6);
@@ -347,6 +351,58 @@ export function buildWorld(scene) {
         p.setZ(i, a[1] + (Math.random() - 0.5) * 2.2);
       }
       p.setY(i, y);
+    }
+    p.needsUpdate = true;
+  });
+
+  // ---- Starwhisper Grove (hidden stone circle, deep Whisperwood) ----
+  // A second discovery beat beyond the quest line: nothing points here until
+  // the post-finale catalog guidance names the grove, and the trees/rocks
+  // above keep the clearing open. At its heart stands the Firstkeeper's Lore
+  // Stone — reading it (interactable below) grants XP and the firefly
+  // companions (player.js setFireflies), a purely cosmetic reward.
+  const gx = -34, gz = -2, gH = terrainHeight(gx, gz);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const x = gx + Math.cos(a) * 4.2, z = gz + Math.sin(a) * 4.2;
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.9, 0.45), stoneMat);
+    st.position.set(x, terrainHeight(x, z) + 0.85, z);
+    st.rotation.set((Math.random() - 0.5) * 0.09, -a + Math.PI / 2, (Math.random() - 0.5) * 0.09);
+    st.castShadow = true; st.receiveShadow = true; scene.add(st);
+  }
+  const loreSlab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, 0.35), stoneMat);
+  loreSlab.position.set(gx, gH + 0.95, gz); loreSlab.rotation.x = -0.1;
+  loreSlab.castShadow = true; loreSlab.receiveShadow = true; scene.add(loreSlab);
+  // The rune: a small emissive stone set into the slab's face. It pulses
+  // gently while unread; main.js raises its glow for good once the lore is
+  // read (applyLoreStone), the same tell the Sanctuary Stone uses.
+  const loreRuneMat = new THREE.MeshStandardMaterial({ color: 0xa8ffd8, emissive: 0x2ee6a8, emissiveIntensity: 0.9, roughness: 0.3 });
+  const loreRune = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), loreRuneMat);
+  loreRune.position.set(gx, gH + 1.35, gz + 0.26); scene.add(loreRune);
+  world.loreRuneMat = loreRuneMat;
+  world.updaters.push((t) => { loreRune.rotation.y = t * 0.6; });
+  world.loreStonePos = new THREE.Vector3(gx, gH, gz);
+  world.interactables.push({ id: 'lorestone', pos: world.loreStonePos, radius: 3.4, label: 'Read the Lore Stone' });
+  // Fireflies drifting over the circle (foam/steam particle pattern)
+  const flyN = 36, flyPos = new Float32Array(flyN * 3), flyBase = [], flyPhase = [];
+  for (let i = 0; i < flyN; i++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.random() * 5;
+    const bx = gx + Math.cos(a) * rr, bz = gz + Math.sin(a) * rr;
+    flyBase.push([bx, terrainHeight(bx, bz), bz]);
+    flyPhase.push(Math.random() * Math.PI * 2);
+    flyPos[i * 3] = bx; flyPos[i * 3 + 1] = flyBase[i][1] + 1 + Math.random() * 1.6; flyPos[i * 3 + 2] = bz;
+  }
+  const flyGeo = new THREE.BufferGeometry();
+  flyGeo.setAttribute('position', new THREE.BufferAttribute(flyPos, 3));
+  const flies = new THREE.Points(flyGeo, new THREE.PointsMaterial({ color: 0xd8ffa8, size: 0.22, transparent: true, opacity: 0.9, depthWrite: false }));
+  scene.add(flies);
+  world.updaters.push((t) => {
+    const p = flyGeo.attributes.position;
+    for (let i = 0; i < flyN; i++) {
+      const [bx, by, bz] = flyBase[i], ph = flyPhase[i];
+      p.setX(i, bx + Math.sin(t * 0.4 + ph) * 0.7);
+      p.setY(i, by + 1.4 + Math.sin(t * 0.8 + ph * 1.7) * 0.5);
+      p.setZ(i, bz + Math.cos(t * 0.33 + ph) * 0.7);
     }
     p.needsUpdate = true;
   });

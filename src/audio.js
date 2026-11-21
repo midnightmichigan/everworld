@@ -68,7 +68,7 @@ export class AudioEngine {
     const t = this.ctx.currentTime;
     const waterTarget = zone === 'waterfall' ? 0.34 : zone === 'shore' ? 0.10 : 0.03;
     const humTarget = zone === 'cave' ? 0.22 : 0.0;
-    const windTarget = zone === 'cave' ? 0.05 : zone === 'forest' ? 0.11 : 0.16;
+    const windTarget = zone === 'cave' ? 0.05 : (zone === 'forest' || zone === 'grove') ? 0.11 : 0.16;
     this.water.gain.gain.linearRampToValueAtTime(waterTarget, t + 1.2);
     this.hum.gain.gain.linearRampToValueAtTime(humTarget, t + 1.2);
     this.wind.gain.gain.linearRampToValueAtTime(windTarget, t + 1.2);

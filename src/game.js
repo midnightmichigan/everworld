@@ -27,6 +27,7 @@ export class GameState {
     this.questStage = 0; // 0 awaken sanctuary · 1 gather shards · 2 activate obelisk · 3 complete
     this.finaleDone = false;
     this.offerings = 0; // Starlight Offerings made at the Obelisk (post-finale sink)
+    this.loreRead = false; // Firstkeeper's Lore Stone in Starwhisper Grove read (grants the firefly companions)
     this.upgrades = { lanterns: false, garden: false, arch: false };
     this.landmarks = new Set();
     this.started = false;
@@ -100,6 +101,18 @@ export class GameState {
     return 'already';
   }
 
+  // The Lore Stone in Starwhisper Grove: a one-time discovery read, off the
+  // quest line entirely. Worth 15 XP; the cosmetic half of the reward (the
+  // firefly companions) is applied by main.js via player.setFireflies.
+  readLoreStone(events) {
+    if (this.loreRead) return 'already';
+    this.loreRead = true;
+    this.addXP(15, events);
+    events.push({ type: 'lore' });
+    this.save();
+    return 'read';
+  }
+
   buyUpgrade(id, events) {
     const up = UPGRADES.find((u) => u.id === id);
     if (!up || this.upgrades[id] || this.balance < up.cost) return false;
@@ -126,7 +139,7 @@ export class GameState {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         collected: [...this.collected], spent: this.spent, xp: this.xp,
-        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings,
+        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings, loreRead: this.loreRead,
         upgrades: this.upgrades, landmarks: [...this.landmarks], started: this.started,
       }));
     } catch (e) { /* storage unavailable — session-only play */ }
@@ -143,6 +156,7 @@ export class GameState {
       this.questStage = d.questStage || 0;
       this.finaleDone = !!d.finaleDone;
       this.offerings = Math.min(OFFERING_MAX, d.offerings || 0);
+      this.loreRead = !!d.loreRead; // absent in pre-grove saves — defaults unread
       this.upgrades = Object.assign({ lanterns: false, garden: false, arch: false }, d.upgrades);
       this.landmarks = new Set(d.landmarks || []);
       this.started = !!d.started;
