@@ -392,6 +392,23 @@ export function buildWorld(scene) {
     obCrystal.rotation.y = t * 0.5;
     obCrystal.position.y = baseH + 10.6 + Math.sin(t * 1.3) * 0.22;
   });
+  // Starlight crown — the visible half of the post-finale shard sink (see
+  // game.js OFFERING_*): 12 gold motes orbit the Obelisk crystal, revealed in
+  // tiers of 4 as the player makes Starlight Offerings. main.js owns the
+  // per-mote visibility (applyOfferings); all motes start hidden.
+  const starlight = new THREE.Group();
+  const moteGeo = new THREE.OctahedronGeometry(0.17);
+  const moteMat = new THREE.MeshStandardMaterial({ color: 0xffe9a8, emissive: 0xffc84d, emissiveIntensity: 2.0, roughness: 0.3 });
+  world.starlightMotes = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const mote = new THREE.Mesh(moteGeo, moteMat);
+    mote.position.set(Math.cos(a) * 2.1, Math.sin(i * 2.3) * 0.35, Math.sin(a) * 2.1);
+    mote.visible = false;
+    starlight.add(mote); world.starlightMotes.push(mote);
+  }
+  starlight.position.set(0, baseH + 10.6, -8); scene.add(starlight);
+  world.updaters.push((t) => { starlight.rotation.y = t * 0.35; });
   // Same too-tight pattern as the Sanctuary Stone: the temple steps platform top
   // radius is 7.6 and the pillar ring stands at 6.4, so 4.6 gave no prompt to a
   // player standing on the platform inside the pillars. 7.0 covers the platform
