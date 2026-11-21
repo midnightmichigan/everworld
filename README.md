@@ -29,7 +29,8 @@ runs fully offline from the first launch; the service worker caches the rest.
 Explore a hand-built island — meadow, pine forest, waterfall, a hollow cave,
 sunken ruins, steaming hot springs, and a sleeping Obelisk. Awaken your Sanctuary, gather 15 Discovery
 Shards, earn XP to gain Resonance, and unlock the Obelisk finale. A compass at the top of the
-screen (and a pillar of light in the world) always points to your current objective. Spend shards on
+screen (and a pillar of light in the world) always points to your current objective, and a soft
+ping quickens as you near it. Spend shards on
 visible Sanctuary upgrades (lanterns, crystal garden, golden arch). Progress
 auto-saves to your browser (localStorage).
 

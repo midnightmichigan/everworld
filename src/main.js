@@ -171,6 +171,11 @@ function doInteract() {
 // world.js; landmarks carry no coordinates of their own).
 const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26] };
 const _camDir = new THREE.Vector3();
+// Proximity ping: inside PING_RANGE of the objective, a soft audio cue
+// repeats — its interval shrinking (and strength rising) as the player
+// closes in, so the target can be homed in on by ear as well as by eye.
+const PING_RANGE = 26;
+let pingNextAt = 0;
 
 function currentObjective() {
   if (game.questStage === 0) return { x: 16, z: 20, y: world.sanctuaryStone.position.y, label: 'Sanctuary Stone' };
@@ -194,10 +199,10 @@ function currentObjective() {
 }
 
 function updateGuidance(t) {
-  if (!playing) { world.beacon.visible = false; ui.setCompass(null); return; }
+  if (!playing) { world.beacon.visible = false; ui.setCompass(null); pingNextAt = 0; return; }
   if (paused) return; // frozen with the rest of the HUD state
   const o = currentObjective();
-  if (!o) { world.beacon.visible = false; ui.setCompass(null); return; }
+  if (!o) { world.beacon.visible = false; ui.setCompass(null); pingNextAt = 0; return; }
   world.beacon.visible = true;
   world.beacon.position.set(o.x, o.y + 11.5, o.z);
   world.beacon.material.opacity = 0.15 + Math.sin(t * 2.2) * 0.06;
@@ -206,6 +211,13 @@ function updateGuidance(t) {
   const dist = Math.hypot(tx, tz);
   const angle = Math.atan2(_camDir.x * tz - _camDir.z * tx, _camDir.x * tx + _camDir.z * tz);
   ui.setCompass(angle, `${o.label} · ${Math.max(1, Math.round(dist))}m`);
+  // Ping scheduling: silent outside the band; inside it, every 1.6s at the
+  // band edge quickening to every 0.5s point-blank, strength rising to match.
+  if (dist <= PING_RANGE && t >= pingNextAt) {
+    const closeness = 1 - dist / PING_RANGE; // 0 at the band edge → 1 on target
+    audio.ping(0.25 + closeness * 0.75);
+    pingNextAt = t + 1.6 - closeness * 1.1;
+  }
 }
 
 const clock = new THREE.Clock();

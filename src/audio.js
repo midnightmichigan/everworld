@@ -97,6 +97,15 @@ export class AudioEngine {
     [262, 330, 392, 523, 659, 784, 1046].forEach((f, i) => this._tone(f, { dur: 1.6, vol: 0.13, when: i * 0.16, type: 'triangle' }));
   }
   step() { this._tone(90 + Math.random() * 30, { dur: 0.06, vol: 0.035, type: 'triangle' }); }
+  // Proximity cue for the guidance target: a soft two-tone sonar blip.
+  // strength 0..1 (main.js derives it from distance) lifts the volume
+  // slightly as the player closes in. Routed through the SFX bus like
+  // every other cue, so the SFX volume slider governs it; no audio files.
+  ping(strength = 0.5) {
+    const s = Math.min(1, Math.max(0, strength));
+    this._tone(1318, { dur: 0.22, vol: 0.04 + 0.09 * s, type: 'sine' });
+    this._tone(1975, { dur: 0.3, vol: 0.02 + 0.05 * s, type: 'sine', when: 0.03 });
+  }
 
   _startMusic() {
     // Gentle pentatonic pad: a slow chord tone every ~4s, state-aware root.
