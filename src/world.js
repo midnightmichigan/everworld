@@ -159,26 +159,21 @@ export function buildWorld(scene) {
   pool.rotation.x = -Math.PI / 2; pool.position.set(-15, 0.5, -27); scene.add(pool);
 
   // ---- Trees ----
+  // Draw-call reduction (2026-11-21): the forest used to be ~85 Groups of
+  // 3 meshes each (~255 draw calls, doubled again by the shadow pass) — the
+  // main frame-rate risk on phones / Xbox Edge. The trees are static, so
+  // each repeated part (trunks, cone layers, canopy blobs) is now ONE
+  // InstancedMesh; per-tree variety (position, scale, rotation, cone-vs-blob
+  // shape, leaf colour) lives in the instance matrices / instance colours.
+  // Leaf colour moves from 4 shared materials to instance colours on a
+  // single white material — the rendered colours are unchanged.
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 1 });
-  const leafMats = [0x2f7a3d, 0x3c8a44, 0x57a047, 0x2a6e4f].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+  const leafColors = [0x2f7a3d, 0x3c8a44, 0x57a047, 0x2a6e4f].map((c) => new THREE.Color(c));
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 1.6, 6);
   const coneGeo = new THREE.ConeGeometry(1.6, 3.4, 7);
   const blobGeo = new THREE.IcosahedronGeometry(1.5, 0);
-  function tree(x, z, s) {
-    const g = new THREE.Group();
-    const trunk = new THREE.Mesh(trunkGeo, trunkMat); trunk.position.y = 0.8; trunk.castShadow = true; g.add(trunk);
-    const mat = leafMats[Math.floor(Math.random() * leafMats.length)];
-    if (Math.random() < 0.55) {
-      const c1 = new THREE.Mesh(coneGeo, mat); c1.position.y = 3.1; c1.castShadow = true; g.add(c1);
-      const c2 = new THREE.Mesh(coneGeo, mat); c2.scale.setScalar(0.68); c2.position.y = 4.6; c2.castShadow = true; g.add(c2);
-    } else {
-      const b = new THREE.Mesh(blobGeo, mat); b.position.y = 2.9; b.castShadow = true; g.add(b);
-      const b2 = new THREE.Mesh(blobGeo, mat); b2.scale.setScalar(0.7); b2.position.set(0.8, 3.7, 0.3); g.add(b2);
-    }
-    g.position.set(x, terrainHeight(x, z) - 0.1, z);
-    g.scale.setScalar(s); g.rotation.y = Math.random() * Math.PI * 2;
-    scene.add(g);
-  }
+  const treeSpecs = [];
   let planted = 0, guard = 0;
   while (planted < 85 && guard++ < 900) {
     const a = Math.random() * Math.PI * 2, r = 8 + Math.random() * 44;
@@ -188,8 +183,43 @@ export function buildWorld(scene) {
     if (Math.hypot(x - 16, z - 20) < 8 || Math.hypot(x, z + 8) < 10 || Math.hypot(x, z - 14) < 6) continue;
     if (Math.hypot(x + 14, z - 30) < 8 || Math.hypot(x + 15, z + 27) < 8) continue;
     if (Math.hypot(x - 26, z + 26) < 9) continue;
-    tree(x, z, 0.8 + Math.random() * 0.9); planted++;
+    treeSpecs.push({
+      x, z, y: h - 0.1,
+      s: 0.8 + Math.random() * 0.9,
+      color: leafColors[Math.floor(Math.random() * leafColors.length)],
+      cone: Math.random() < 0.55,
+      rot: Math.random() * Math.PI * 2,
+    });
+    planted++;
   }
+  // Compose each part's world matrix as groupTransform × partLocal — exactly
+  // the transform the old per-tree Group applied to its child meshes.
+  const _up = new THREE.Vector3(0, 1, 0);
+  const _gp = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gs = new THREE.Vector3();
+  const _gm = new THREE.Matrix4(), _lm = new THREE.Matrix4();
+  function instancedPart(geo, mat, specs, localPos, localScale, withColor, castShadow) {
+    if (!specs.length) return;
+    const mesh = new THREE.InstancedMesh(geo, mat, specs.length);
+    specs.forEach((t, i) => {
+      _gq.setFromAxisAngle(_up, t.rot);
+      _gm.compose(_gp.set(t.x, t.y, t.z), _gq, _gs.set(t.s, t.s, t.s));
+      _lm.makeScale(localScale, localScale, localScale).setPosition(localPos[0], localPos[1], localPos[2]);
+      mesh.setMatrixAt(i, _gm.multiply(_lm));
+      if (withColor) mesh.setColorAt(i, t.color);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = castShadow;
+    mesh.frustumCulled = false; // instances span the island; geometry bounds alone would cull wrongly
+    scene.add(mesh);
+  }
+  const coneTrees = treeSpecs.filter((t) => t.cone);
+  const blobTrees = treeSpecs.filter((t) => !t.cone);
+  instancedPart(trunkGeo, trunkMat, treeSpecs, [0, 0.8, 0], 1, false, true);
+  instancedPart(coneGeo, leafMat, coneTrees, [0, 3.1, 0], 1, true, true);
+  instancedPart(coneGeo, leafMat, coneTrees, [0, 4.6, 0], 0.68, true, true);
+  instancedPart(blobGeo, leafMat, blobTrees, [0, 2.9, 0], 1, true, true);
+  instancedPart(blobGeo, leafMat, blobTrees, [0.8, 3.7, 0.3], 0.7, true, false); // upper blob never cast a shadow in the Group version
 
   // ---- Rocks ----
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x8d887c, roughness: 1, flatShading: true });
@@ -466,15 +496,29 @@ export function buildWorld(scene) {
   scene.add(clouds);
   world.updaters.push((t, dt) => { clouds.children.forEach((c, i) => { c.position.x += dt * (0.5 + i * 0.06); if (c.position.x > 120) c.position.x = -120; }); });
 
-  // Flowers (meadow sparkle)
+  // Flowers (meadow sparkle) — one InstancedMesh for all ~130 static flower
+  // heads (was one Mesh each = ~130 draw calls); colour per instance, same
+  // palette and placement rules as before.
   const flowerGeo = new THREE.SphereGeometry(0.09, 6, 6);
-  const flowerMats = [0xff8fb2, 0xffe066, 0xffffff, 0xc39bff].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+  const flowerColors = [0xff8fb2, 0xffe066, 0xffffff, 0xc39bff].map((c) => new THREE.Color(c));
+  const flowerSpots = [];
   for (let i = 0; i < 130; i++) {
     const a = Math.random() * Math.PI * 2, r = 4 + Math.random() * 40;
     const x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainHeight(x, z);
     if (h < 0.9 || h > 6) continue;
-    const f = new THREE.Mesh(flowerGeo, flowerMats[i % 4]);
-    f.position.set(x, h + 0.16, z); scene.add(f);
+    flowerSpots.push({ x, y: h + 0.16, z, color: flowerColors[i % 4] });
+  }
+  if (flowerSpots.length) {
+    const flowers = new THREE.InstancedMesh(flowerGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), flowerSpots.length);
+    const _fm = new THREE.Matrix4();
+    flowerSpots.forEach((f, i) => {
+      flowers.setMatrixAt(i, _fm.makeTranslation(f.x, f.y, f.z));
+      flowers.setColorAt(i, f.color);
+    });
+    flowers.instanceMatrix.needsUpdate = true;
+    if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
+    flowers.frustumCulled = false; // instances span the island; geometry bounds alone would cull wrongly
+    scene.add(flowers);
   }
 
   return world;
