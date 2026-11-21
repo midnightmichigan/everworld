@@ -8,6 +8,14 @@ export const UPGRADES = [
 ];
 export const SHARDS_NEEDED = 6;
 export const XP_PER_LEVEL = 60;
+// Post-finale shard sink — Starlight Offerings at the Obelisk. The math is
+// deliberate: 15 shards exist, the three Sanctuary upgrades cost 9 (2+3+4),
+// and 3 offerings × 2 shards = exactly the remaining 6, so a completionist
+// can spend every shard the island holds. Each offering also quickens the
+// player's stride (applied in main.js via player.speedScale).
+export const OFFERING_COST = 2;
+export const OFFERING_MAX = 3;
+export const OFFERING_SPEED_BONUS = 0.05;
 
 export class GameState {
   constructor() { this.reset(); this.load(); }
@@ -18,6 +26,7 @@ export class GameState {
     this.xp = 0;
     this.questStage = 0; // 0 awaken sanctuary · 1 gather shards · 2 activate obelisk · 3 complete
     this.finaleDone = false;
+    this.offerings = 0; // Starlight Offerings made at the Obelisk (post-finale sink)
     this.upgrades = { lanterns: false, garden: false, arch: false };
     this.landmarks = new Set();
     this.started = false;
@@ -34,7 +43,7 @@ export class GameState {
       case 2: return this.hasResonance
         ? 'You have Resonance (Level 2). Activate the Obelisk on the terrace!'
         : `Gather shards to earn XP and reach Level 2 Resonance (${this.xp}/${XP_PER_LEVEL} XP), then activate the Obelisk.`;
-      default: return `The island is yours. Complete the catalog (${this.collected.size}/${SHARDS.length} shards) and grow your sanctuary!`;
+      default: return `The island is yours. Complete the catalog (${this.collected.size}/${SHARDS.length} shards), grow your sanctuary, and offer spare shards at the Obelisk — Starlight Offerings ${this.offerings}/${OFFERING_MAX}, each crowns it and quickens your stride.`;
     }
   }
 
@@ -101,11 +110,23 @@ export class GameState {
     return true;
   }
 
+  // Starlight Offering: the repeatable post-finale spend. Gated on the finale
+  // (the Obelisk must be awakened), capped at OFFERING_MAX, priced from the
+  // same shard balance the Sanctuary upgrades draw on.
+  offerShard(events) {
+    if (!this.finaleDone || this.offerings >= OFFERING_MAX || this.balance < OFFERING_COST) return false;
+    this.spent += OFFERING_COST;
+    this.offerings += 1;
+    events.push({ type: 'offering', count: this.offerings });
+    this.save();
+    return true;
+  }
+
   save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         collected: [...this.collected], spent: this.spent, xp: this.xp,
-        questStage: this.questStage, finaleDone: this.finaleDone,
+        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings,
         upgrades: this.upgrades, landmarks: [...this.landmarks], started: this.started,
       }));
     } catch (e) { /* storage unavailable — session-only play */ }
@@ -121,6 +142,7 @@ export class GameState {
       this.xp = d.xp || 0;
       this.questStage = d.questStage || 0;
       this.finaleDone = !!d.finaleDone;
+      this.offerings = Math.min(OFFERING_MAX, d.offerings || 0);
       this.upgrades = Object.assign({ lanterns: false, garden: false, arch: false }, d.upgrades);
       this.landmarks = new Set(d.landmarks || []);
       this.started = !!d.started;
