@@ -82,6 +82,16 @@ function applyLoreStone3() {
 }
 applyLoreStone3();
 
+// The Cliffkeeper's Lore Stone on Mistfall Heights: same restore pattern —
+// the violet wisps travel with the player, and the violet rune keeps the
+// brighter glow it took on when first read.
+function applyLoreStone4() {
+  if (!game.lore4Read) return;
+  player.setWisps(true);
+  world.lore4RuneMat.emissiveIntensity = 2.2;
+}
+applyLoreStone4();
+
 function activateFinaleVisuals(animate = true) {
   world.obCrystal.material.emissive.setHex(0xffc84d);
   world.obCrystal.material.emissiveIntensity = 2.2;
@@ -245,13 +255,21 @@ function doInteract() {
       handleEvents(events);
       ui.toast('📜 “The grove-keeper watched the trees, and the shore-keeper watched the tide. I kept the meadow, where every journey starts — so no traveller would ever begin alone.” — Petals rise to drift with you. (+15 XP)', 5600);
     } else ui.toast('📜 The Third Lore Stone’s runes glow softly. The meadow remembers you.');
+  } else if (currentInteract.id === 'lorestone4') {
+    const r = game.readLoreStone4(events);
+    if (r === 'read') {
+      applyLoreStone4();
+      audio.unlock();
+      handleEvents(events);
+      ui.toast('📜 “Three keepers watched below — the trees, the tide, the road’s beginning. I kept the heights, where the island throws its weather at the sea, and from here we saw every traveller coming. Climb well.” — Violet wisps rise to drift at your shoulders. (+15 XP)', 5600);
+    } else ui.toast('📜 The Fourth Lore Stone’s runes glow softly. The heights remember you.');
   }
 }
 
 // ---------- Objective guidance (HUD compass + in-world beacon) ----------
 // Zone anchor points for landmark objectives (mirrors the zoneAt centers in
 // world.js; landmarks carry no coordinates of their own).
-const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26], 'lm-grove': [-34, -2], 'lm-shore': [18, 42], 'lm-meadow': [-10, 18] };
+const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26], 'lm-grove': [-34, -2], 'lm-shore': [18, 42], 'lm-meadow': [-10, 18], 'lm-heights': [-27, -37] };
 const _camDir = new THREE.Vector3();
 // Proximity ping: inside PING_RANGE of the objective, a soft audio cue
 // repeats — its interval shrinking (and strength rising) as the player
@@ -347,6 +365,7 @@ function loop() {
       if (currentInteract.id === 'lorestone' && game.loreRead) label = 'The Firstkeeper’s Lore Stone';
       if (currentInteract.id === 'lorestone2' && game.lore2Read) label = 'The Secondkeeper’s Lore Stone';
       if (currentInteract.id === 'lorestone3' && game.lore3Read) label = 'The Meadowkeeper’s Lore Stone';
+      if (currentInteract.id === 'lorestone4' && game.lore4Read) label = 'The Cliffkeeper’s Lore Stone';
       if (currentInteract.id === 'obelisk' && game.questStage >= 3) {
         label = game.offerings >= OFFERING_MAX ? 'Behold the Crowned Obelisk'
           : game.balance >= OFFERING_COST ? `Offer ${OFFERING_COST} shards — Starlight Offering ${game.offerings + 1}/${OFFERING_MAX}`

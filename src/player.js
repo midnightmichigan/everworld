@@ -87,6 +87,22 @@ export class Player {
     this.petals.visible = false;
     g.add(this.petals);
     this.petalsOn = false;
+    // Violet wisps — the Cliffkeeper's Lore Stone cosmetic reward
+    // (setWisps): three elongated violet motes that hover at the
+    // explorer's shoulders, bobbing on a slow orbit between the fireflies'
+    // high head ring and the petals' low waist drift. Hidden until earned
+    // on Mistfall Heights; purely decorative.
+    this.wisps = new THREE.Group();
+    const wispMat = new THREE.MeshBasicMaterial({ color: 0xc9b8ff });
+    this._wispMotes = [];
+    for (let i = 0; i < 3; i++) {
+      const mote = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), wispMat);
+      mote.scale.y = 2.2; // stretched tall, wisp-like
+      this.wisps.add(mote); this._wispMotes.push(mote);
+    }
+    this.wisps.visible = false;
+    g.add(this.wisps);
+    this.wispsOn = false;
     this.mesh = g;
     scene.add(g);
     this._syncMesh(0);
@@ -112,6 +128,13 @@ export class Player {
   setPetalDrift(on) {
     this.petalsOn = !!on;
     this.petals.visible = this.petalsOn;
+  }
+
+  // Violet wisps on/off (Cliffkeeper's Lore Stone reward, restored from
+  // the save by main.js on load). Cosmetic only — no gameplay effect.
+  setWisps(on) {
+    this.wispsOn = !!on;
+    this.wisps.visible = this.wispsOn;
   }
 
   // Supporter golden outfit (Supporter Pack unlock): cosmetic only — swaps the
@@ -153,6 +176,13 @@ export class Player {
         const a = t * 0.7 + i * (Math.PI * 2 / 4);
         mote.position.set(Math.cos(a) * 0.85, 1.0 + Math.sin(t * 1.3 + i * 2.1) * 0.25, Math.sin(a) * 0.85);
         mote.rotation.y = a;
+      });
+    }
+    if (this.wispsOn) {
+      this._wispMotes.forEach((mote, i) => {
+        const a = t * 0.5 + i * (Math.PI * 2 / 3);
+        mote.position.set(Math.cos(a) * 0.7, 1.45 + Math.sin(t * 1.6 + i * 2.0) * 0.18, Math.sin(a) * 0.7);
+        mote.rotation.z = Math.sin(t * 1.1 + i * 2.0) * 0.35; // sway like blown flame
       });
     }
   }

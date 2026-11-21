@@ -44,6 +44,7 @@ export function zoneAt(x, z) {
   if (Math.hypot(x - 26, z - (-26)) < 11) return { id: 'springs', label: 'Ember Springs' };
   if (Math.hypot(x + 14, z - 30) < 12) return { id: 'ruins', label: 'Sunken Ruins' };
   if (Math.hypot(x - (-34), z - (-2)) < 7) return { id: 'grove', label: 'Starwhisper Grove' };
+  if (Math.hypot(x - (-24), z - (-40)) < 9) return { id: 'heights', label: 'Mistfall Heights' };
   if (x < -12 && z > -20 && z < 26) return { id: 'forest', label: 'Whisperwood' };
   if (Math.hypot(x, z) > 44) return { id: 'shore', label: 'The Shoreline' };
   return { id: 'meadow', label: 'Sunspire Meadow' };
@@ -76,6 +77,7 @@ export const LANDMARKS = [
   { id: 'lm-grove', name: 'Starwhisper Grove', icon: '🌿', desc: 'A stone circle deep in the Whisperwood that the forest keeps to itself. Something is written there.' },
   { id: 'lm-shore', name: 'The Shoreline', icon: '🌊', desc: 'Where the island lets go of everything it holds. On the south-east shore, a second stone is written on.' },
   { id: 'lm-meadow', name: 'Sunspire Meadow', icon: '🌼', desc: 'Where every journey on the island begins. West of the spawn hollow, a third stone is written on.' },
+  { id: 'lm-heights', name: 'Mistfall Heights', icon: '⛰️', desc: 'The clifftop above the Cascade, where the island shrugs off the sea wind. On its edge, a fourth stone is written on.' },
 ];
 
 // ---------- Procedural canvas textures ----------
@@ -190,6 +192,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x + 34, z - 2) < 8) continue; // Starwhisper Grove clearing stays open
     if (Math.hypot(x - 18, z - 42) < 6) continue; // Secondkeeper's stone clearing on the shore stays open
     if (Math.hypot(x + 10, z - 18) < 6) continue; // Meadowkeeper's stone ring west of spawn stays open
+    if (Math.hypot(x + 27, z + 37) < 6) continue; // Cliffkeeper's stone clearing on the heights stays open
     treeSpecs.push({
       x, z, y: h - 0.1,
       s: 0.8 + Math.random() * 0.9,
@@ -238,6 +241,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x + 34, z - 2) < 6.5) continue; // keep the grove circle clear of stray rocks
     if (Math.hypot(x - 18, z - 42) < 5) continue; // keep the shore stone clear of stray rocks
     if (Math.hypot(x + 10, z - 18) < 5) continue; // keep the meadow stone clear of stray rocks
+    if (Math.hypot(x + 27, z + 37) < 5) continue; // keep the heights stone clear of stray rocks
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.position.set(x, h + 0.1, z);
     rock.scale.set(0.5 + Math.random() * 1.6, 0.4 + Math.random() * 1.1, 0.5 + Math.random() * 1.6);
@@ -500,6 +504,69 @@ export function buildWorld(scene) {
       p.setX(i, bx + Math.sin(t * 0.3 + ph) * 0.8);
       p.setY(i, by + 1.2 + Math.sin(t * 0.55 + ph * 1.3) * 0.45);
       p.setZ(i, bz + Math.cos(t * 0.26 + ph) * 0.8);
+    }
+    p.needsUpdate = true;
+  });
+
+  // ---- The Cliffkeeper's Lore Stone (Mistfall Heights) ----
+  // The fourth lore stone, twin to the Firstkeeper's in Starwhisper Grove,
+  // the Secondkeeper's on the Shoreline, and the Meadowkeeper's in Sunspire
+  // Meadow. Mistfall Heights was the last named place with nothing of its
+  // own — the Clifftop Shard's zone in the catalog, but zoneAt called it
+  // shoreline and no landmark catalogued it — so the stone stands on the
+  // clifftop above the Cascade at (-27, -37), in the new heights zone,
+  // catalogued by the new lm-heights landmark. Reading it (interactable
+  // below) grants +15 XP and the violet wisps cosmetic (player.js
+  // setWisps). The trees/rocks above keep its clearing open.
+  const hx = -27, hz = -37, hH = terrainHeight(hx, hz);
+  // A cairn of four stacked flat stones beside the slab — the heights' own
+  // silhouette, the way travellers everywhere mark a summit: distinct from
+  // the grove's tall ring, the shore's seaward arc, and the meadow's low
+  // fairy ring.
+  const cairnX = hx + 1.9, cairnZ = hz + 0.6;
+  let cairnY = terrainHeight(cairnX, cairnZ);
+  [1.15, 0.92, 0.7, 0.48].forEach((w, i) => {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, w * 0.8), stoneMat);
+    slab.position.set(cairnX, cairnY + 0.21, cairnZ);
+    slab.rotation.y = i * 0.35 + 0.15;
+    slab.castShadow = true; slab.receiveShadow = true; scene.add(slab);
+    cairnY += 0.42;
+  });
+  const loreSlab4 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, 0.35), stoneMat);
+  loreSlab4.position.set(hx, hH + 0.95, hz); loreSlab4.rotation.x = -0.1; loreSlab4.rotation.z = 0.05;
+  loreSlab4.castShadow = true; loreSlab4.receiveShadow = true; scene.add(loreSlab4);
+  // The rune: violet, where the Firstkeeper's is green, the Secondkeeper's
+  // amber, and the Meadowkeeper's rose — the four stones are tellable apart
+  // at a glance. It pulses gently while unread; main.js raises its glow
+  // for good once read (applyLoreStone4).
+  const lore4RuneMat = new THREE.MeshStandardMaterial({ color: 0xd9ccff, emissive: 0x7a5cff, emissiveIntensity: 0.9, roughness: 0.3 });
+  const lore4Rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), lore4RuneMat);
+  lore4Rune.position.set(hx, hH + 1.35, hz + 0.26); scene.add(lore4Rune);
+  world.lore4RuneMat = lore4RuneMat;
+  world.updaters.push((t) => { lore4Rune.rotation.y = -t * 0.5; });
+  world.loreStone4Pos = new THREE.Vector3(hx, hH, hz);
+  world.interactables.push({ id: 'lorestone4', pos: world.loreStone4Pos, radius: 3.4, label: 'Read the Fourth Lore Stone' });
+  // Violet motes blown sideways over the cairn (the grove fireflies'
+  // particle pattern, stretched by the clifftop wind)
+  const wisN = 26, wisPos = new Float32Array(wisN * 3), wisBase = [], wisPhase = [];
+  for (let i = 0; i < wisN; i++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.random() * 4.4;
+    const bx = hx + Math.cos(a) * rr, bz = hz + Math.sin(a) * rr;
+    wisBase.push([bx, terrainHeight(bx, bz), bz]);
+    wisPhase.push(Math.random() * Math.PI * 2);
+    wisPos[i * 3] = bx; wisPos[i * 3 + 1] = wisBase[i][1] + 0.9 + Math.random() * 1.6; wisPos[i * 3 + 2] = bz;
+  }
+  const wisGeo = new THREE.BufferGeometry();
+  wisGeo.setAttribute('position', new THREE.BufferAttribute(wisPos, 3));
+  const wisps = new THREE.Points(wisGeo, new THREE.PointsMaterial({ color: 0xc9b8ff, size: 0.2, transparent: true, opacity: 0.85, depthWrite: false }));
+  scene.add(wisps);
+  world.updaters.push((t) => {
+    const p = wisGeo.attributes.position;
+    for (let i = 0; i < wisN; i++) {
+      const [bx, by, bz] = wisBase[i], ph = wisPhase[i];
+      p.setX(i, bx + Math.sin(t * 0.35 + ph) * 0.9 + Math.sin(t * 0.11 + ph) * 0.5);
+      p.setY(i, by + 1.5 + Math.sin(t * 0.6 + ph * 1.4) * 0.5);
+      p.setZ(i, bz + Math.cos(t * 0.29 + ph) * 0.8);
     }
     p.needsUpdate = true;
   });
