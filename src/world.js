@@ -74,6 +74,7 @@ export const LANDMARKS = [
   { id: 'lm-ruins', name: 'Sunken Ruins', icon: '🏛️', desc: 'Whoever built these loved spirals — and left in a hurry.' },
   { id: 'lm-springs', name: 'Ember Springs', icon: '♨️', desc: 'The island runs hot here — water rises steaming from stone that never cools.' },
   { id: 'lm-grove', name: 'Starwhisper Grove', icon: '🌿', desc: 'A stone circle deep in the Whisperwood that the forest keeps to itself. Something is written there.' },
+  { id: 'lm-shore', name: 'The Shoreline', icon: '🌊', desc: 'Where the island lets go of everything it holds. On the south-east shore, a second stone is written on.' },
 ];
 
 // ---------- Procedural canvas textures ----------
@@ -186,6 +187,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x + 14, z - 30) < 8 || Math.hypot(x + 15, z + 27) < 8) continue;
     if (Math.hypot(x - 26, z + 26) < 9) continue;
     if (Math.hypot(x + 34, z - 2) < 8) continue; // Starwhisper Grove clearing stays open
+    if (Math.hypot(x - 18, z - 42) < 6) continue; // Secondkeeper's stone clearing on the shore stays open
     treeSpecs.push({
       x, z, y: h - 0.1,
       s: 0.8 + Math.random() * 0.9,
@@ -232,6 +234,7 @@ export function buildWorld(scene) {
     const x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainHeight(x, z);
     if (h < 0.7) continue;
     if (Math.hypot(x + 34, z - 2) < 6.5) continue; // keep the grove circle clear of stray rocks
+    if (Math.hypot(x - 18, z - 42) < 5) continue; // keep the shore stone clear of stray rocks
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.position.set(x, h + 0.1, z);
     rock.scale.set(0.5 + Math.random() * 1.6, 0.4 + Math.random() * 1.1, 0.5 + Math.random() * 1.6);
@@ -406,6 +409,38 @@ export function buildWorld(scene) {
     }
     p.needsUpdate = true;
   });
+
+  // ---- The Secondkeeper's Lore Stone (south-east Shoreline) ----
+  // The second lore stone, twin to the Firstkeeper's in Starwhisper Grove.
+  // The Shoreline was the emptiest region on the island — two shards, no
+  // landmark, nothing that pointed there — so the stone stands alone on the
+  // south-east shore at (18, 42), catalogued by the new lm-shore landmark.
+  // Reading it (interactable below) grants +15 XP and the starlight trail
+  // cosmetic (player.js setStarlightTrail). The trees/rocks above keep its
+  // clearing open.
+  const shx = 18, shz = 42, shH = terrainHeight(shx, shz);
+  // Three weathered standing stones arc behind the slab, backs to the sea.
+  for (let i = 0; i < 3; i++) {
+    const a = 0.75 + i * 0.42; // centred on the seaward bearing from the island's heart
+    const x = shx + Math.cos(a) * 3.4, z = shz + Math.sin(a) * 3.4;
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.4), stoneMat);
+    st.position.set(x, terrainHeight(x, z) + 0.7, z);
+    st.rotation.set((Math.random() - 0.5) * 0.14, -a + Math.PI / 2, (Math.random() - 0.5) * 0.14);
+    st.castShadow = true; st.receiveShadow = true; scene.add(st);
+  }
+  const loreSlab2 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, 0.35), stoneMat);
+  loreSlab2.position.set(shx, shH + 0.95, shz); loreSlab2.rotation.x = -0.1; loreSlab2.rotation.z = 0.04;
+  loreSlab2.castShadow = true; loreSlab2.receiveShadow = true; scene.add(loreSlab2);
+  // The rune: amber, where the Firstkeeper's is green — the two stones are
+  // tellable apart at a glance. It pulses gently while unread; main.js
+  // raises its glow for good once read (applyLoreStone2).
+  const lore2RuneMat = new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xff9d2e, emissiveIntensity: 0.9, roughness: 0.3 });
+  const lore2Rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), lore2RuneMat);
+  lore2Rune.position.set(shx, shH + 1.35, shz + 0.26); scene.add(lore2Rune);
+  world.lore2RuneMat = lore2RuneMat;
+  world.updaters.push((t) => { lore2Rune.rotation.y = -t * 0.6; });
+  world.loreStone2Pos = new THREE.Vector3(shx, shH, shz);
+  world.interactables.push({ id: 'lorestone2', pos: world.loreStone2Pos, radius: 3.4, label: 'Read the Second Lore Stone' });
 
   // ---- Cave (rock shell over the mound's west face) ----
   const caveMat = new THREE.MeshStandardMaterial({ color: 0x5d594f, roughness: 1, flatShading: true, side: THREE.DoubleSide });

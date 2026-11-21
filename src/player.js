@@ -56,6 +56,22 @@ export class Player {
     this.fireflies.visible = false;
     g.add(this.fireflies);
     this.firefliesOn = false;
+    // Starlight trail — the Secondkeeper's Lore Stone cosmetic reward
+    // (setStarlightTrail): a ribbon of gold points laid down at the
+    // explorer's heels while moving, in WORLD space (added to the scene,
+    // not the player group, so the points stay behind as the player walks
+    // on). A short history buffer; points bunch at the feet when standing
+    // still and the whole trail hides until there is a trail to show.
+    this._trailMax = 36;
+    this._trailPts = [];
+    this._trailPos = new Float32Array(this._trailMax * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(this._trailPos, 3));
+    this.trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ color: 0xffe9a8, size: 0.22, transparent: true, opacity: 0.85, depthWrite: false }));
+    this.trail.visible = false;
+    this.trail.frustumCulled = false; // points span wherever the player has walked
+    scene.add(this.trail);
+    this.trailOn = false;
     this.mesh = g;
     scene.add(g);
     this._syncMesh(0);
@@ -66,6 +82,14 @@ export class Player {
   setFireflies(on) {
     this.firefliesOn = !!on;
     this.fireflies.visible = this.firefliesOn;
+  }
+
+  // Starlight trail on/off (Secondkeeper's Lore Stone reward, restored
+  // from the save by main.js on load). Cosmetic only — no gameplay effect.
+  // Turning it off clears the laid points so a re-enable starts fresh.
+  setStarlightTrail(on) {
+    this.trailOn = !!on;
+    if (!this.trailOn) { this._trailPts.length = 0; this.trail.visible = false; }
   }
 
   // Supporter golden outfit (Supporter Pack unlock): cosmetic only — swaps the
@@ -134,6 +158,25 @@ export class Player {
     this._speed2d = Math.hypot(vx, vz);
     this.pos.x += vx * dt;
     this.pos.z += vz * dt;
+
+    // Starlight trail: while the reward is owned and the explorer is
+    // actually moving, lay the newest heel position at the head of the
+    // history and rewrite the point cloud from it (newest first).
+    if (this.trailOn) {
+      if (this._speed2d > 0.6) {
+        this._trailPts.unshift([this.pos.x, this.pos.y + 0.25, this.pos.z]);
+        if (this._trailPts.length > this._trailMax) this._trailPts.pop();
+      }
+      if (this._trailPts.length > 1) {
+        const attr = this.trail.geometry.attributes.position;
+        for (let i = 0; i < this._trailMax; i++) {
+          const p = this._trailPts[Math.min(i, this._trailPts.length - 1)];
+          attr.setXYZ(i, p[0], p[1], p[2]);
+        }
+        attr.needsUpdate = true;
+        this.trail.visible = true;
+      } else this.trail.visible = false;
+    }
 
     // Island bounds — soft wall at the deep-water line.
     const r = Math.hypot(this.pos.x, this.pos.z);

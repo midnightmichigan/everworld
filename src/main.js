@@ -62,6 +62,16 @@ function applyLoreStone() {
 }
 applyLoreStone();
 
+// The Secondkeeper's Lore Stone on the Shoreline: same restore pattern —
+// the starlight trail travels with the player, and the amber rune keeps
+// the brighter glow it took on when first read.
+function applyLoreStone2() {
+  if (!game.lore2Read) return;
+  player.setStarlightTrail(true);
+  world.lore2RuneMat.emissiveIntensity = 2.2;
+}
+applyLoreStone2();
+
 function activateFinaleVisuals(animate = true) {
   world.obCrystal.material.emissive.setHex(0xffc84d);
   world.obCrystal.material.emissiveIntensity = 2.2;
@@ -209,13 +219,21 @@ function doInteract() {
       handleEvents(events);
       ui.toast('📜 “Before the Obelisk woke, the Firstkeeper lit this grove so the island would remember being young.” — Fireflies rise to travel with you. (+15 XP)', 5600);
     } else ui.toast('📜 The Lore Stone’s runes glow softly. The fireflies remember you.');
+  } else if (currentInteract.id === 'lorestone2') {
+    const r = game.readLoreStone2(events);
+    if (r === 'read') {
+      applyLoreStone2();
+      audio.unlock();
+      handleEvents(events);
+      ui.toast('📜 “The Firstkeeper watched the grove. I watched the tide — everything the island lets go of, it first teaches to shine.” — Starlight gathers at your heels as you walk. (+15 XP)', 5600);
+    } else ui.toast('📜 The Second Lore Stone’s runes glow softly. The shore remembers you.');
   }
 }
 
 // ---------- Objective guidance (HUD compass + in-world beacon) ----------
 // Zone anchor points for landmark objectives (mirrors the zoneAt centers in
 // world.js; landmarks carry no coordinates of their own).
-const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26], 'lm-grove': [-34, -2] };
+const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26], 'lm-grove': [-34, -2], 'lm-shore': [18, 42] };
 const _camDir = new THREE.Vector3();
 // Proximity ping: inside PING_RANGE of the objective, a soft audio cue
 // repeats — its interval shrinking (and strength rising) as the player
@@ -309,6 +327,7 @@ function loop() {
       let label = currentInteract.label;
       if (currentInteract.id === 'sanctuary' && game.questStage > 0) label = 'Visit your Sanctuary (⏸ for upgrades)';
       if (currentInteract.id === 'lorestone' && game.loreRead) label = 'The Firstkeeper’s Lore Stone';
+      if (currentInteract.id === 'lorestone2' && game.lore2Read) label = 'The Secondkeeper’s Lore Stone';
       if (currentInteract.id === 'obelisk' && game.questStage >= 3) {
         label = game.offerings >= OFFERING_MAX ? 'Behold the Crowned Obelisk'
           : game.balance >= OFFERING_COST ? `Offer ${OFFERING_COST} shards — Starlight Offering ${game.offerings + 1}/${OFFERING_MAX}`

@@ -28,6 +28,7 @@ export class GameState {
     this.finaleDone = false;
     this.offerings = 0; // Starlight Offerings made at the Obelisk (post-finale sink)
     this.loreRead = false; // Firstkeeper's Lore Stone in Starwhisper Grove read (grants the firefly companions)
+    this.lore2Read = false; // Secondkeeper's Lore Stone on the Shoreline read (grants the starlight trail)
     this.upgrades = { lanterns: false, garden: false, arch: false };
     this.landmarks = new Set();
     this.started = false;
@@ -113,6 +114,19 @@ export class GameState {
     return 'read';
   }
 
+  // The Secondkeeper's Lore Stone on the south-east Shoreline: the same
+  // one-time discovery pattern as the Firstkeeper's — 15 XP, off the quest
+  // line. Its cosmetic half (the starlight trail behind the player while
+  // moving) is applied by main.js via player.setStarlightTrail.
+  readLoreStone2(events) {
+    if (this.lore2Read) return 'already';
+    this.lore2Read = true;
+    this.addXP(15, events);
+    events.push({ type: 'lore2' });
+    this.save();
+    return 'read';
+  }
+
   buyUpgrade(id, events) {
     const up = UPGRADES.find((u) => u.id === id);
     if (!up || this.upgrades[id] || this.balance < up.cost) return false;
@@ -139,7 +153,7 @@ export class GameState {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         collected: [...this.collected], spent: this.spent, xp: this.xp,
-        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings, loreRead: this.loreRead,
+        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings, loreRead: this.loreRead, lore2Read: this.lore2Read,
         upgrades: this.upgrades, landmarks: [...this.landmarks], started: this.started,
       }));
     } catch (e) { /* storage unavailable — session-only play */ }
@@ -157,6 +171,7 @@ export class GameState {
       this.finaleDone = !!d.finaleDone;
       this.offerings = Math.min(OFFERING_MAX, d.offerings || 0);
       this.loreRead = !!d.loreRead; // absent in pre-grove saves — defaults unread
+      this.lore2Read = !!d.lore2Read; // absent in pre-shoreline saves — defaults unread
       this.upgrades = Object.assign({ lanterns: false, garden: false, arch: false }, d.upgrades);
       this.landmarks = new Set(d.landmarks || []);
       this.started = !!d.started;
