@@ -30,7 +30,7 @@ export class GameState {
   questText() {
     switch (this.questStage) {
       case 0: return 'Find the Sanctuary Stone in the eastern meadow and press E / X to awaken it.';
-      case 1: return `Gather Discovery Shards — ${Math.min(this.collected.size, SHARDS_NEEDED)}/${SHARDS_NEEDED} found. Follow the sparkle!`;
+      case 1: return `Gather Discovery Shards — ${Math.min(this.collected.size, SHARDS_NEEDED)}/${SHARDS_NEEDED} found. The compass at the top of the screen points to the nearest one.`;
       case 2: return this.hasResonance
         ? 'You have Resonance (Level 2). Activate the Obelisk on the terrace!'
         : `Gather shards to earn XP and reach Level 2 Resonance (${this.xp}/${XP_PER_LEVEL} XP), then activate the Obelisk.`;

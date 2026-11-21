@@ -421,6 +421,16 @@ export function buildWorld(scene) {
   world.upgradeVisuals = { lanterns, garden, arch };
   world.updaters.push((t) => { if (garden.visible) garden.children.forEach((g2, i) => { g2.rotation.y = t * (0.4 + i * 0.07); }); });
 
+  // ---- Objective beacon ----
+  // A soft pillar of light parked on the current quest objective (positioned
+  // and pulsed by main.js; hidden when there is no objective). The Nov 18 live
+  // playtest lost a whole zone because nothing in-world pointed anywhere —
+  // the beacon plus the HUD compass are the guidance pair that fixes it.
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.9, 26, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beacon.visible = false; scene.add(beacon);
+  world.beacon = beacon;
+
   // ---- Shards ----
   const shardGeo = new THREE.OctahedronGeometry(0.55);
   for (const s of SHARDS) {

@@ -83,6 +83,18 @@ export class UI {
     else p.classList.add('hidden');
   }
 
+  // Objective compass: `angle` is the signed bearing to the current objective
+  // relative to the camera's view direction (0 = straight ahead, + = to the
+  // right), or null to hide. The marker pins to the bar edge past ±60°.
+  setCompass(angle, text) {
+    const wrap = this.$('compass');
+    if (angle === null || angle === undefined) { wrap.classList.add('hidden'); return; }
+    wrap.classList.remove('hidden');
+    const clamped = Math.max(-1.05, Math.min(1.05, angle));
+    this.$('compass-marker').style.left = `${50 + (clamped / 1.05) * 46}%`;
+    if (text !== this._compassText) { this._compassText = text; this.$('compass-label').textContent = text; }
+  }
+
   setInteractPrompt(text) {
     const el = this.$('interact-prompt');
     if (text) { el.textContent = text; el.classList.remove('hidden'); }

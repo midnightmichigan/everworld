@@ -166,6 +166,48 @@ function doInteract() {
   }
 }
 
+// ---------- Objective guidance (HUD compass + in-world beacon) ----------
+// Zone anchor points for landmark objectives (mirrors the zoneAt centers in
+// world.js; landmarks carry no coordinates of their own).
+const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26] };
+const _camDir = new THREE.Vector3();
+
+function currentObjective() {
+  if (game.questStage === 0) return { x: 16, z: 20, y: world.sanctuaryStone.position.y, label: 'Sanctuary Stone' };
+  let best = null, bestD = Infinity;
+  for (const s of SHARDS) {
+    if (game.collected.has(s.id)) continue;
+    const d = Math.hypot(player.pos.x - s.pos[0], player.pos.z - s.pos[1]);
+    if (d < bestD) { bestD = d; const m = world.shardMeshes.get(s.id); best = { x: s.pos[0], z: s.pos[1], y: m ? m.position.y : 0, label: s.name }; }
+  }
+  if (game.questStage === 2 && game.hasResonance) return { x: 0, z: -8, y: world.obCrystal.position.y, label: 'The Obelisk' };
+  if (best) return best;
+  if (game.questStage >= 3) {
+    for (const lm of LANDMARKS) {
+      if (game.landmarks.has(lm.id)) continue;
+      const spot = LANDMARK_SPOTS[lm.id]; if (!spot) continue;
+      const d = Math.hypot(player.pos.x - spot[0], player.pos.z - spot[1]);
+      if (d < bestD) { bestD = d; best = { x: spot[0], z: spot[1], y: terrainHeight(spot[0], spot[1]) + 2, label: lm.name }; }
+    }
+  }
+  return best;
+}
+
+function updateGuidance(t) {
+  if (!playing) { world.beacon.visible = false; ui.setCompass(null); return; }
+  if (paused) return; // frozen with the rest of the HUD state
+  const o = currentObjective();
+  if (!o) { world.beacon.visible = false; ui.setCompass(null); return; }
+  world.beacon.visible = true;
+  world.beacon.position.set(o.x, o.y + 11.5, o.z);
+  world.beacon.material.opacity = 0.15 + Math.sin(t * 2.2) * 0.06;
+  camera.getWorldDirection(_camDir);
+  const tx = o.x - player.pos.x, tz = o.z - player.pos.z;
+  const dist = Math.hypot(tx, tz);
+  const angle = Math.atan2(_camDir.x * tz - _camDir.z * tx, _camDir.x * tx + _camDir.z * tz);
+  ui.setCompass(angle, `${o.label} · ${Math.max(1, Math.round(dist))}m`);
+}
+
 const clock = new THREE.Clock();
 let autosave = 0;
 
@@ -173,6 +215,15 @@ function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
+
+  // While paused, keep consuming input so a queued Esc/P (or gamepad Menu)
+  // press unpauses — previously the queue was never read while paused, so the
+  // press sat there and bounced the game straight back into pause the frame
+  // after a Resume click, and Esc could never unpause at all.
+  if (playing && paused) {
+    const inp = input.read();
+    if (inp.pause) { paused = false; ui.setPaused(false); game.save(); }
+  }
 
   if (playing && !paused) {
     const inp = input.read();
@@ -219,6 +270,8 @@ function loop() {
     autosave += dt;
     if (autosave > 6) { autosave = 0; game.save(); }
   }
+
+  updateGuidance(t);
 
   // Finale beam animation
   if (finaleAnim > 0 && finaleAnim < 1) {

@@ -32,6 +32,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #0a1420; f
 #quest-tracker { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 64px; max-width: min(320px, 52vw); background: rgba(6,20,36,.62); border: 1px solid rgba(120,190,255,.35); border-radius: 10px; padding: 8px 12px; backdrop-filter: blur(3px); }
 #quest-title { font-size: 11px; letter-spacing: .14em; color: #8fd0ff; text-transform: uppercase; }
 #quest-text { font-size: 14px; margin-top: 2px; line-height: 1.35; }
+#compass { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(300px, 38vw); text-align: center; }
+#compass-bar { position: relative; height: 18px; background: rgba(6,20,36,.62); border: 1px solid rgba(120,190,255,.35); border-radius: 999px; overflow: hidden; }
+#compass-bar::before { content: ''; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 1px; background: rgba(160,210,255,.45); }
+#compass-marker { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 11px; color: #7fd4ff; text-shadow: 0 0 8px rgba(127,212,255,.9); transition: left .12s linear; }
+#compass-label { margin-top: 3px; font-size: 12px; font-weight: 600; color: #cfeaff; text-shadow: 0 1px 4px rgba(0,0,0,.85); white-space: nowrap; }
 #btn-pause, #btn-catalog { position: absolute; top: calc(10px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(140,200,255,.55); background: rgba(6,20,36,.65); color: #eaf4ff; font-size: 19px; cursor: pointer; pointer-events: auto; }
 #btn-pause { right: 12px; }
 #btn-catalog { right: 12px; top: calc(64px + env(safe-area-inset-top)); }
