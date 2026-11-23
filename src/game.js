@@ -31,6 +31,7 @@ export class GameState {
     this.lore2Read = false; // Secondkeeper's Lore Stone on the Shoreline read (grants the starlight trail)
     this.lore3Read = false; // Meadowkeeper's Lore Stone in Sunspire Meadow read (grants the petal drift)
     this.lore4Read = false; // Cliffkeeper's Lore Stone on Mistfall Heights read (grants the violet wisps)
+    this.lore5Read = false; // Stormkeeper's Lore Stone on Stormwatch Shore read (grants the storm motes)
     this.upgrades = { lanterns: false, garden: false, arch: false };
     this.landmarks = new Set();
     this.started = false;
@@ -156,6 +157,20 @@ export class GameState {
     return 'read';
   }
 
+  // The Stormkeeper's Lore Stone on Stormwatch Shore, the south shore
+  // among the driftwood posts: the same one-time discovery pattern as the
+  // other four keepers' stones — 15 XP, off the quest line. Its cosmetic
+  // half (storm motes swirling at the player's feet) is applied by main.js
+  // via player.setStormMotes.
+  readLoreStone5(events) {
+    if (this.lore5Read) return 'already';
+    this.lore5Read = true;
+    this.addXP(15, events);
+    events.push({ type: 'lore5' });
+    this.save();
+    return 'read';
+  }
+
   buyUpgrade(id, events) {
     const up = UPGRADES.find((u) => u.id === id);
     if (!up || this.upgrades[id] || this.balance < up.cost) return false;
@@ -182,7 +197,7 @@ export class GameState {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         collected: [...this.collected], spent: this.spent, xp: this.xp,
-        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings, loreRead: this.loreRead, lore2Read: this.lore2Read, lore3Read: this.lore3Read, lore4Read: this.lore4Read,
+        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings, loreRead: this.loreRead, lore2Read: this.lore2Read, lore3Read: this.lore3Read, lore4Read: this.lore4Read, lore5Read: this.lore5Read,
         upgrades: this.upgrades, landmarks: [...this.landmarks], started: this.started,
       }));
     } catch (e) { /* storage unavailable — session-only play */ }
@@ -203,6 +218,7 @@ export class GameState {
       this.lore2Read = !!d.lore2Read; // absent in pre-shoreline saves — defaults unread
       this.lore3Read = !!d.lore3Read; // absent in pre-meadow saves — defaults unread
       this.lore4Read = !!d.lore4Read; // absent in pre-heights saves — defaults unread
+      this.lore5Read = !!d.lore5Read; // absent in pre-gale saves — defaults unread
       this.upgrades = Object.assign({ lanterns: false, garden: false, arch: false }, d.upgrades);
       this.landmarks = new Set(d.landmarks || []);
       this.started = !!d.started;

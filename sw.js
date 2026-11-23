@@ -1,7 +1,7 @@
 // EVERWORLD service worker — offline play after the first online load.
 // App shell is precached, including the vendored Three.js module
 // (vendor/three.module.min.js, three@0.160.0). Bump VERSION to refresh.
-const VERSION = 'everworld-v10';
+const VERSION = 'everworld-v11';
 const SHELL = [
   './',
   './index.html',

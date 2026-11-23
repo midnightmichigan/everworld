@@ -103,6 +103,21 @@ export class Player {
     this.wisps.visible = false;
     g.add(this.wisps);
     this.wispsOn = false;
+    // Storm motes — the Stormkeeper's Lore Stone cosmetic reward
+    // (setStormMotes): three small spray-white motes that swirl low and
+    // fast around the explorer's feet like blown sea spray, below every
+    // other cosmetic's orbit. Hidden until earned on Stormwatch Shore;
+    // purely decorative.
+    this.storm = new THREE.Group();
+    const stormMat = new THREE.MeshBasicMaterial({ color: 0xcff6ff });
+    this._stormMotes = [];
+    for (let i = 0; i < 3; i++) {
+      const mote = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), stormMat);
+      this.storm.add(mote); this._stormMotes.push(mote);
+    }
+    this.storm.visible = false;
+    g.add(this.storm);
+    this.stormOn = false;
     this.mesh = g;
     scene.add(g);
     this._syncMesh(0);
@@ -135,6 +150,13 @@ export class Player {
   setWisps(on) {
     this.wispsOn = !!on;
     this.wisps.visible = this.wispsOn;
+  }
+
+  // Storm motes on/off (Stormkeeper's Lore Stone reward, restored from
+  // the save by main.js on load). Cosmetic only — no gameplay effect.
+  setStormMotes(on) {
+    this.stormOn = !!on;
+    this.storm.visible = this.stormOn;
   }
 
   // Supporter golden outfit (Supporter Pack unlock): cosmetic only — swaps the
@@ -183,6 +205,12 @@ export class Player {
         const a = t * 0.5 + i * (Math.PI * 2 / 3);
         mote.position.set(Math.cos(a) * 0.7, 1.45 + Math.sin(t * 1.6 + i * 2.0) * 0.18, Math.sin(a) * 0.7);
         mote.rotation.z = Math.sin(t * 1.1 + i * 2.0) * 0.35; // sway like blown flame
+      });
+    }
+    if (this.stormOn) {
+      this._stormMotes.forEach((mote, i) => {
+        const a = t * 1.9 + i * (Math.PI * 2 / 3);
+        mote.position.set(Math.cos(a) * 0.95, 0.35 + Math.sin(t * 2.6 + i * 2.4) * 0.14, Math.sin(a) * 0.95);
       });
     }
   }

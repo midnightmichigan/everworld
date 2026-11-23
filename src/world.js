@@ -45,6 +45,7 @@ export function zoneAt(x, z) {
   if (Math.hypot(x + 14, z - 30) < 12) return { id: 'ruins', label: 'Sunken Ruins' };
   if (Math.hypot(x - (-34), z - (-2)) < 7) return { id: 'grove', label: 'Starwhisper Grove' };
   if (Math.hypot(x - (-24), z - (-40)) < 9) return { id: 'heights', label: 'Mistfall Heights' };
+  if (Math.hypot(x - 4, z - 39) < 8) return { id: 'gale', label: 'Stormwatch Shore' };
   if (x < -12 && z > -20 && z < 26) return { id: 'forest', label: 'Whisperwood' };
   if (Math.hypot(x, z) > 44) return { id: 'shore', label: 'The Shoreline' };
   return { id: 'meadow', label: 'Sunspire Meadow' };
@@ -78,6 +79,9 @@ export const LANDMARKS = [
   { id: 'lm-shore', name: 'The Shoreline', icon: '🌊', desc: 'Where the island lets go of everything it holds. On the south-east shore, a second stone is written on.' },
   { id: 'lm-meadow', name: 'Sunspire Meadow', icon: '🌼', desc: 'Where every journey on the island begins. West of the spawn hollow, a third stone is written on.' },
   { id: 'lm-heights', name: 'Mistfall Heights', icon: '⛰️', desc: 'The clifftop above the Cascade, where the island shrugs off the sea wind. On its edge, a fourth stone is written on.' },
+  { id: 'lm-temple', name: 'Obelisk Terrace', icon: '🗿', desc: 'The stepped terrace at the island\'s heart, where the Obelisk has waited longer than anyone remembers.' },
+  { id: 'lm-sanctuary', name: 'Your Sanctuary', icon: '🏡', desc: 'The eastern meadow platform you woke — the island\'s heart, and yours.' },
+  { id: 'lm-gale', name: 'Stormwatch Shore', icon: '🌬️', desc: 'The south shore, where the island faces its weather head-on. Among the driftwood posts, a fifth stone is written on.' },
 ];
 
 // ---------- Procedural canvas textures ----------
@@ -193,6 +197,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x - 18, z - 42) < 6) continue; // Secondkeeper's stone clearing on the shore stays open
     if (Math.hypot(x + 10, z - 18) < 6) continue; // Meadowkeeper's stone ring west of spawn stays open
     if (Math.hypot(x + 27, z + 37) < 6) continue; // Cliffkeeper's stone clearing on the heights stays open
+    if (Math.hypot(x - 4, z - 39) < 6) continue; // Stormkeeper's stone clearing on the south shore stays open
     treeSpecs.push({
       x, z, y: h - 0.1,
       s: 0.8 + Math.random() * 0.9,
@@ -242,6 +247,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x - 18, z - 42) < 5) continue; // keep the shore stone clear of stray rocks
     if (Math.hypot(x + 10, z - 18) < 5) continue; // keep the meadow stone clear of stray rocks
     if (Math.hypot(x + 27, z + 37) < 5) continue; // keep the heights stone clear of stray rocks
+    if (Math.hypot(x - 4, z - 39) < 5) continue; // keep the gale stone clear of stray rocks
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.position.set(x, h + 0.1, z);
     rock.scale.set(0.5 + Math.random() * 1.6, 0.4 + Math.random() * 1.1, 0.5 + Math.random() * 1.6);
@@ -321,13 +327,28 @@ export function buildWorld(scene) {
   rim.rotation.x = Math.PI / 2;
   rim.position.set(26, terrainHeight(26, -26) + 0.16, -26);
   rim.castShadow = true; rim.receiveShadow = true; scene.add(rim);
+  // Satellite pool rims (build pass 8 polish): the two smaller pools get the
+  // main pool's stone-rim treatment, scaled to their radii, so the basin
+  // reads as one built place instead of one finished pool and two plain ones.
+  [[31.5, -21.5, 2.6], [20.5, -21, 2.2]].forEach(([px, pz, pr]) => {
+    const srim = new THREE.Mesh(new THREE.TorusGeometry(pr + 0.12, 0.17, 8, 24), stoneMat);
+    srim.rotation.x = Math.PI / 2;
+    srim.position.set(px, terrainHeight(px, pz) + 0.15, pz);
+    srim.castShadow = true; srim.receiveShadow = true; scene.add(srim);
+  });
+  // A short stepping-stone link from the main pool across to the east pool.
+  [[28.6, -24.2], [30.2, -22.8]].forEach(([x, z]) => {
+    const st = new THREE.Mesh(stepGeo, stoneMat);
+    st.position.set(x, terrainHeight(x, z) + 0.06, z);
+    st.receiveShadow = true; scene.add(st);
+  });
   // Geyser cone on the mound
   const geyser = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.6, 8), cliffMat);
   geyser.position.set(21, terrainHeight(21, -32) + 1.1, -32);
   geyser.castShadow = true; scene.add(geyser);
   // Glowing amber crystals around the pools (pulse gently, like the cave crystals)
   const amberMat = new THREE.MeshStandardMaterial({ color: 0xffc46b, emissive: 0xff8c2e, emissiveIntensity: 1.3 });
-  [[28.5, -29.5, 0.65], [23, -29, 0.45], [30, -23.5, 0.5], [24.5, -20.5, 0.38]].forEach(([x, z, s]) => {
+  [[28.5, -29.5, 0.65], [23, -29, 0.45], [30, -23.5, 0.5], [24.5, -20.5, 0.38], [33.5, -19.5, 0.42], [19, -23.5, 0.4]].forEach(([x, z, s]) => {
     const cr = new THREE.Mesh(new THREE.OctahedronGeometry(s), amberMat);
     cr.position.set(x, terrainHeight(x, z) + s * 0.7, z);
     cr.rotation.set(0.3, Math.random() * 3, 0.15);
@@ -567,6 +588,66 @@ export function buildWorld(scene) {
       p.setX(i, bx + Math.sin(t * 0.35 + ph) * 0.9 + Math.sin(t * 0.11 + ph) * 0.5);
       p.setY(i, by + 1.5 + Math.sin(t * 0.6 + ph * 1.4) * 0.5);
       p.setZ(i, bz + Math.cos(t * 0.29 + ph) * 0.8);
+    }
+    p.needsUpdate = true;
+  });
+
+  // ---- The Stormkeeper's Lore Stone (Stormwatch Shore) ----
+  // The fifth lore stone, twin to the four keepers' stones before it. The
+  // south shore was the island's last unclaimed coast — inside the Shoreline
+  // zone's long shadow, with no name of its own — so the stone stands among
+  // broken driftwood posts at (4, 39), in the new gale zone, catalogued by
+  // the new lm-gale landmark. Reading it (interactable below) grants +15 XP
+  // and the storm motes cosmetic (player.js setStormMotes). The trees/rocks
+  // above keep its clearing open.
+  const gx5 = 4, gz5 = 39, g5H = terrainHeight(gx5, gz5);
+  // Five weathered driftwood posts of uneven heights in a rough line along
+  // the shore — the stormwatch's own silhouette, the broken remains of a
+  // jetty or a lookout: distinct from the grove's tall ring, the shore
+  // stone's seaward arc, the meadow's low fairy ring, and the heights cairn.
+  [-3.6, -1.8, 0, 1.8, 3.6].forEach((off, i) => {
+    const postH = [1.9, 1.3, 2.3, 1.5, 1.1][i];
+    const x = gx5 + off, z = gz5 + 2.9 + Math.abs(off) * 0.22;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, postH, 7), trunkMat);
+    post.position.set(x, terrainHeight(x, z) + postH / 2 - 0.1, z);
+    post.rotation.set((Math.random() - 0.5) * 0.16, 0, (Math.random() - 0.5) * 0.2);
+    post.castShadow = true; post.receiveShadow = true; scene.add(post);
+  });
+  const loreSlab5 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, 0.35), stoneMat);
+  loreSlab5.position.set(gx5, g5H + 0.95, gz5); loreSlab5.rotation.x = -0.1; loreSlab5.rotation.z = -0.05;
+  loreSlab5.castShadow = true; loreSlab5.receiveShadow = true; scene.add(loreSlab5);
+  // The rune: cyan, where the Firstkeeper's is green, the Secondkeeper's
+  // amber, the Meadowkeeper's rose, and the Cliffkeeper's violet — the five
+  // stones are tellable apart at a glance. It pulses gently while unread;
+  // main.js raises its glow for good once read (applyLoreStone5).
+  const lore5RuneMat = new THREE.MeshStandardMaterial({ color: 0xd8fbff, emissive: 0x2ec8e6, emissiveIntensity: 0.9, roughness: 0.3 });
+  const lore5Rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), lore5RuneMat);
+  lore5Rune.position.set(gx5, g5H + 1.35, gz5 + 0.26); scene.add(lore5Rune);
+  world.lore5RuneMat = lore5RuneMat;
+  world.updaters.push((t) => { lore5Rune.rotation.y = t * 0.55; });
+  world.loreStone5Pos = new THREE.Vector3(gx5, g5H, gz5);
+  world.interactables.push({ id: 'lorestone5', pos: world.loreStone5Pos, radius: 3.4, label: 'Read the Fifth Lore Stone' });
+  // Sea-spray motes blown sideways over the posts (the heights wisps'
+  // particle pattern, lower and faster on the shore wind)
+  const sprN = 26, sprPos = new Float32Array(sprN * 3), sprBase = [], sprPhase = [];
+  for (let i = 0; i < sprN; i++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.random() * 4.6;
+    const bx = gx5 + Math.cos(a) * rr, bz = gz5 + Math.sin(a) * rr;
+    sprBase.push([bx, terrainHeight(bx, bz), bz]);
+    sprPhase.push(Math.random() * Math.PI * 2);
+    sprPos[i * 3] = bx; sprPos[i * 3 + 1] = sprBase[i][1] + 0.5 + Math.random() * 1.3; sprPos[i * 3 + 2] = bz;
+  }
+  const sprGeo = new THREE.BufferGeometry();
+  sprGeo.setAttribute('position', new THREE.BufferAttribute(sprPos, 3));
+  const spray = new THREE.Points(sprGeo, new THREE.PointsMaterial({ color: 0xcff6ff, size: 0.2, transparent: true, opacity: 0.85, depthWrite: false }));
+  scene.add(spray);
+  world.updaters.push((t) => {
+    const p = sprGeo.attributes.position;
+    for (let i = 0; i < sprN; i++) {
+      const [bx, by, bz] = sprBase[i], ph = sprPhase[i];
+      p.setX(i, bx + Math.sin(t * 0.5 + ph) * 1.1 + Math.sin(t * 0.17 + ph) * 0.6);
+      p.setY(i, by + 1.0 + Math.sin(t * 0.8 + ph * 1.5) * 0.4);
+      p.setZ(i, bz + Math.cos(t * 0.4 + ph) * 0.9);
     }
     p.needsUpdate = true;
   });
