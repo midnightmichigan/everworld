@@ -118,6 +118,21 @@ export class Player {
     this.storm.visible = false;
     g.add(this.storm);
     this.stormOn = false;
+    // Dusk embers — the Duskkeeper's Lore Stone cosmetic reward
+    // (setDuskEmbers): three small ember-orange motes that circle at
+    // back height and keep rising and settling like sparks over a
+    // banked fire, behind every other cosmetic's orbit. Hidden until
+    // earned on Duskfall Headland; purely decorative.
+    this.embers = new THREE.Group();
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xffa03c });
+    this._emberMotes = [];
+    for (let i = 0; i < 3; i++) {
+      const mote = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), emberMat);
+      this.embers.add(mote); this._emberMotes.push(mote);
+    }
+    this.embers.visible = false;
+    g.add(this.embers);
+    this.embersOn = false;
     this.mesh = g;
     scene.add(g);
     this._syncMesh(0);
@@ -157,6 +172,13 @@ export class Player {
   setStormMotes(on) {
     this.stormOn = !!on;
     this.storm.visible = this.stormOn;
+  }
+
+  // Dusk embers on/off (Duskkeeper's Lore Stone reward, restored from
+  // the save by main.js on load). Cosmetic only — no gameplay effect.
+  setDuskEmbers(on) {
+    this.embersOn = !!on;
+    this.embers.visible = this.embersOn;
   }
 
   // Supporter golden outfit (Supporter Pack unlock): cosmetic only — swaps the
@@ -211,6 +233,12 @@ export class Player {
       this._stormMotes.forEach((mote, i) => {
         const a = t * 1.9 + i * (Math.PI * 2 / 3);
         mote.position.set(Math.cos(a) * 0.95, 0.35 + Math.sin(t * 2.6 + i * 2.4) * 0.14, Math.sin(a) * 0.95);
+      });
+    }
+    if (this.embersOn) {
+      this._emberMotes.forEach((mote, i) => {
+        const a = t * 1.1 + i * (Math.PI * 2 / 3);
+        mote.position.set(Math.cos(a) * 0.8, 1.2 + Math.sin(t * 1.8 + i * 2.2) * 0.3, Math.sin(a) * 0.8);
       });
     }
   }

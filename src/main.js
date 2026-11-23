@@ -102,6 +102,16 @@ function applyLoreStone5() {
 }
 applyLoreStone5();
 
+// The Duskkeeper's Lore Stone on Duskfall Headland: same restore pattern —
+// the dusk embers travel with the player, and the ember rune keeps the
+// brighter glow it took on when first read.
+function applyLoreStone6() {
+  if (!game.lore6Read) return;
+  player.setDuskEmbers(true);
+  world.lore6RuneMat.emissiveIntensity = 2.2;
+}
+applyLoreStone6();
+
 function activateFinaleVisuals(animate = true) {
   world.obCrystal.material.emissive.setHex(0xffc84d);
   world.obCrystal.material.emissiveIntensity = 2.2;
@@ -281,13 +291,21 @@ function doInteract() {
       handleEvents(events);
       ui.toast('📜 “Four keepers watched the island’s green and growing places. I kept the shore where the weather lands first — every storm this island survives makes its calm worth more. Stand fast.” — Storm motes rise to swirl at your feet. (+15 XP)', 5600);
     } else ui.toast('📜 The Fifth Lore Stone’s runes glow softly. The shore remembers you.');
+  } else if (currentInteract.id === 'lorestone6') {
+    const r = game.readLoreStone6(events);
+    if (r === 'read') {
+      applyLoreStone6();
+      audio.unlock();
+      handleEvents(events);
+      ui.toast('📜 “Five keepers watched the island’s bright hours. I kept the hour after — the headland where the light goes down and everything the day stirred up settles. Nothing here is lost at dusk. It is only being kept.” — Dusk embers rise to drift at your back. (+15 XP)', 5600);
+    } else ui.toast('📜 The Sixth Lore Stone’s runes glow softly. The headland remembers you.');
   }
 }
 
 // ---------- Objective guidance (HUD compass + in-world beacon) ----------
 // Zone anchor points for landmark objectives (mirrors the zoneAt centers in
 // world.js; landmarks carry no coordinates of their own).
-const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26], 'lm-grove': [-34, -2], 'lm-shore': [18, 42], 'lm-meadow': [-10, 18], 'lm-heights': [-27, -37], 'lm-temple': [0, -8], 'lm-sanctuary': [16, 20], 'lm-gale': [4, 39] };
+const LANDMARK_SPOTS = { 'lm-forest': [-20, 2], 'lm-waterfall': [-15, -27], 'lm-cave': [41, 3], 'lm-ruins': [-14, 30], 'lm-springs': [26, -26], 'lm-grove': [-34, -2], 'lm-shore': [18, 42], 'lm-meadow': [-10, 18], 'lm-heights': [-27, -37], 'lm-temple': [0, -8], 'lm-sanctuary': [16, 20], 'lm-gale': [4, 39], 'lm-dusk': [-36, -24], 'lm-north': [14, -40], 'lm-tideglass': [30, 30] };
 const _camDir = new THREE.Vector3();
 // Proximity ping: inside PING_RANGE of the objective, a soft audio cue
 // repeats — its interval shrinking (and strength rising) as the player
@@ -385,6 +403,7 @@ function loop() {
       if (currentInteract.id === 'lorestone3' && game.lore3Read) label = 'The Meadowkeeper’s Lore Stone';
       if (currentInteract.id === 'lorestone4' && game.lore4Read) label = 'The Cliffkeeper’s Lore Stone';
       if (currentInteract.id === 'lorestone5' && game.lore5Read) label = 'The Stormkeeper’s Lore Stone';
+      if (currentInteract.id === 'lorestone6' && game.lore6Read) label = 'The Duskkeeper’s Lore Stone';
       if (currentInteract.id === 'obelisk' && game.questStage >= 3) {
         label = game.offerings >= OFFERING_MAX ? 'Behold the Crowned Obelisk'
           : game.balance >= OFFERING_COST ? `Offer ${OFFERING_COST} shards — Starlight Offering ${game.offerings + 1}/${OFFERING_MAX}`

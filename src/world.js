@@ -46,6 +46,9 @@ export function zoneAt(x, z) {
   if (Math.hypot(x - (-34), z - (-2)) < 7) return { id: 'grove', label: 'Starwhisper Grove' };
   if (Math.hypot(x - (-24), z - (-40)) < 9) return { id: 'heights', label: 'Mistfall Heights' };
   if (Math.hypot(x - 4, z - 39) < 8) return { id: 'gale', label: 'Stormwatch Shore' };
+  if (Math.hypot(x - (-36), z - (-24)) < 7) return { id: 'dusk', label: 'Duskfall Headland' };
+  if (Math.hypot(x - 14, z - (-40)) < 8) return { id: 'north', label: 'Northlight Strand' };
+  if (Math.hypot(x - 30, z - 30) < 8) return { id: 'tideglass', label: 'Tideglass Flats' };
   if (x < -12 && z > -20 && z < 26) return { id: 'forest', label: 'Whisperwood' };
   if (Math.hypot(x, z) > 44) return { id: 'shore', label: 'The Shoreline' };
   return { id: 'meadow', label: 'Sunspire Meadow' };
@@ -82,6 +85,9 @@ export const LANDMARKS = [
   { id: 'lm-temple', name: 'Obelisk Terrace', icon: '🗿', desc: 'The stepped terrace at the island\'s heart, where the Obelisk has waited longer than anyone remembers.' },
   { id: 'lm-sanctuary', name: 'Your Sanctuary', icon: '🏡', desc: 'The eastern meadow platform you woke — the island\'s heart, and yours.' },
   { id: 'lm-gale', name: 'Stormwatch Shore', icon: '🌬️', desc: 'The south shore, where the island faces its weather head-on. Among the driftwood posts, a fifth stone is written on.' },
+  { id: 'lm-dusk', name: 'Duskfall Headland', icon: '🌇', desc: 'The north-west headland, where the island watches its own light go down. Among the burnt sentinels, a sixth stone is written on.' },
+  { id: 'lm-north', name: 'Northlight Strand', icon: '🧭', desc: 'The long north beach, where the island faces the open water and the wind never quite stops.' },
+  { id: 'lm-tideglass', name: 'Tideglass Flats', icon: '🔍', desc: 'A glassy east flat the tide polishes twice a day — everything it leaves behind is smooth, and some of it shines.' },
 ];
 
 // ---------- Procedural canvas textures ----------
@@ -198,6 +204,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x + 10, z - 18) < 6) continue; // Meadowkeeper's stone ring west of spawn stays open
     if (Math.hypot(x + 27, z + 37) < 6) continue; // Cliffkeeper's stone clearing on the heights stays open
     if (Math.hypot(x - 4, z - 39) < 6) continue; // Stormkeeper's stone clearing on the south shore stays open
+    if (Math.hypot(x + 36, z + 24) < 6) continue; // Duskkeeper's stone clearing on the headland stays open
     treeSpecs.push({
       x, z, y: h - 0.1,
       s: 0.8 + Math.random() * 0.9,
@@ -248,6 +255,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x + 10, z - 18) < 5) continue; // keep the meadow stone clear of stray rocks
     if (Math.hypot(x + 27, z + 37) < 5) continue; // keep the heights stone clear of stray rocks
     if (Math.hypot(x - 4, z - 39) < 5) continue; // keep the gale stone clear of stray rocks
+    if (Math.hypot(x + 36, z + 24) < 5) continue; // keep the dusk stone clear of stray rocks
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.position.set(x, h + 0.1, z);
     rock.scale.set(0.5 + Math.random() * 1.6, 0.4 + Math.random() * 1.1, 0.5 + Math.random() * 1.6);
@@ -648,6 +656,70 @@ export function buildWorld(scene) {
       p.setX(i, bx + Math.sin(t * 0.5 + ph) * 1.1 + Math.sin(t * 0.17 + ph) * 0.6);
       p.setY(i, by + 1.0 + Math.sin(t * 0.8 + ph * 1.5) * 0.4);
       p.setZ(i, bz + Math.cos(t * 0.4 + ph) * 0.9);
+    }
+    p.needsUpdate = true;
+  });
+
+  // ---- The Duskkeeper's Lore Stone (Duskfall Headland) ----
+  // The sixth lore stone, twin to the five keepers' stones before it. The
+  // north-west headland was the island's last unnamed coast — inside the
+  // forest's long shadow and the shoreline's, with no name of its own — so
+  // the stone stands among the burnt sentinels at (-36, -24), in the new
+  // dusk zone, catalogued by the new lm-dusk landmark. Reading it
+  // (interactable below) grants +15 XP and the dusk embers cosmetic
+  // (player.js setDuskEmbers). The trees/rocks above keep its clearing open.
+  const dx6 = -36, dz6 = -24, d6H = terrainHeight(dx6, dz6);
+  // Five blackened basalt sentinels of uneven heights, tilted like a watch
+  // that leaned into a hundred years of westering wind — the headland's
+  // own silhouette: distinct from the grove's tall ring, the shore stone's
+  // seaward arc, the meadow's low fairy ring, the heights cairn, and the
+  // gale's driftwood posts.
+  const sentinelMat = new THREE.MeshStandardMaterial({ color: 0x3a3733, roughness: 1, flatShading: true });
+  [-3.4, -1.7, 0, 1.7, 3.4].forEach((off, i) => {
+    const sH = [2.2, 1.5, 2.6, 1.7, 1.2][i];
+    const x = dx6 + off, z = dz6 - 2.9 - Math.abs(off) * 0.22;
+    const sen = new THREE.Mesh(new THREE.ConeGeometry(0.42, sH, 5), sentinelMat);
+    sen.position.set(x, terrainHeight(x, z) + sH / 2 - 0.1, z);
+    sen.rotation.set((Math.random() - 0.5) * 0.14, Math.random() * 3, 0.1 + (Math.random() - 0.5) * 0.12);
+    sen.castShadow = true; sen.receiveShadow = true; scene.add(sen);
+  });
+  const loreSlab6 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, 0.35), stoneMat);
+  loreSlab6.position.set(dx6, d6H + 0.95, dz6); loreSlab6.rotation.x = -0.1; loreSlab6.rotation.z = 0.05;
+  loreSlab6.castShadow = true; loreSlab6.receiveShadow = true; scene.add(loreSlab6);
+  // The rune: ember, where the Firstkeeper's is green, the Secondkeeper's
+  // amber, the Meadowkeeper's rose, the Cliffkeeper's violet, and the
+  // Stormkeeper's cyan — the six stones are tellable apart at a glance. It
+  // pulses gently while unread; main.js raises its glow for good once read
+  // (applyLoreStone6).
+  const lore6RuneMat = new THREE.MeshStandardMaterial({ color: 0xffe3c2, emissive: 0xff5a1f, emissiveIntensity: 0.9, roughness: 0.3 });
+  const lore6Rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), lore6RuneMat);
+  lore6Rune.position.set(dx6, d6H + 1.35, dz6 + 0.26); scene.add(lore6Rune);
+  world.lore6RuneMat = lore6RuneMat;
+  world.updaters.push((t) => { lore6Rune.rotation.y = t * 0.55; });
+  world.loreStone6Pos = new THREE.Vector3(dx6, d6H, dz6);
+  world.interactables.push({ id: 'lorestone6', pos: world.loreStone6Pos, radius: 3.4, label: 'Read the Sixth Lore Stone' });
+  // Ember motes rising over the sentinels (the sea-spray particles'
+  // pattern, climbing instead of blowing sideways, on the headland's
+  // evening updraft)
+  const embN = 26, embPos = new Float32Array(embN * 3), embBase = [], embPhase = [];
+  for (let i = 0; i < embN; i++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.random() * 4.6;
+    const bx = dx6 + Math.cos(a) * rr, bz = dz6 + Math.sin(a) * rr;
+    embBase.push([bx, terrainHeight(bx, bz), bz]);
+    embPhase.push(Math.random() * Math.PI * 2);
+    embPos[i * 3] = bx; embPos[i * 3 + 1] = embBase[i][1] + 0.5 + Math.random() * 1.3; embPos[i * 3 + 2] = bz;
+  }
+  const embGeo = new THREE.BufferGeometry();
+  embGeo.setAttribute('position', new THREE.BufferAttribute(embPos, 3));
+  const embers = new THREE.Points(embGeo, new THREE.PointsMaterial({ color: 0xffa03c, size: 0.2, transparent: true, opacity: 0.85, depthWrite: false }));
+  scene.add(embers);
+  world.updaters.push((t) => {
+    const p = embGeo.attributes.position;
+    for (let i = 0; i < embN; i++) {
+      const [bx, by, bz] = embBase[i], ph = embPhase[i];
+      p.setX(i, bx + Math.sin(t * 0.4 + ph) * 0.7);
+      p.setY(i, by + 1.0 + ((t * 0.35 + ph) % 1.6));
+      p.setZ(i, bz + Math.cos(t * 0.3 + ph) * 0.7);
     }
     p.needsUpdate = true;
   });
