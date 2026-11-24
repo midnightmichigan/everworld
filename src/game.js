@@ -33,6 +33,7 @@ export class GameState {
     this.lore4Read = false; // Cliffkeeper's Lore Stone on Mistfall Heights read (grants the violet wisps)
     this.lore5Read = false; // Stormkeeper's Lore Stone on Stormwatch Shore read (grants the storm motes)
     this.lore6Read = false; // Duskkeeper's Lore Stone on Duskfall Headland read (grants the dusk embers)
+    this.lore7Read = false; // Wrackkeeper's Lore Stone on The Wrackshore read (grants the gull motes)
     this.upgrades = { lanterns: false, garden: false, arch: false };
     this.landmarks = new Set();
     this.started = false;
@@ -186,6 +187,20 @@ export class GameState {
     return 'read';
   }
 
+  // The Wrackkeeper's Lore Stone on The Wrackshore, the south-west shore
+  // among the ribs of a wreck: the same one-time discovery pattern as the
+  // other six keepers' stones — 15 XP, off the quest line. Its cosmetic
+  // half (gull motes circling high above the player) is applied by main.js
+  // via player.setGullMotes.
+  readLoreStone7(events) {
+    if (this.lore7Read) return 'already';
+    this.lore7Read = true;
+    this.addXP(15, events);
+    events.push({ type: 'lore7' });
+    this.save();
+    return 'read';
+  }
+
   buyUpgrade(id, events) {
     const up = UPGRADES.find((u) => u.id === id);
     if (!up || this.upgrades[id] || this.balance < up.cost) return false;
@@ -212,7 +227,7 @@ export class GameState {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         collected: [...this.collected], spent: this.spent, xp: this.xp,
-        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings, loreRead: this.loreRead, lore2Read: this.lore2Read, lore3Read: this.lore3Read, lore4Read: this.lore4Read, lore5Read: this.lore5Read, lore6Read: this.lore6Read,
+        questStage: this.questStage, finaleDone: this.finaleDone, offerings: this.offerings, loreRead: this.loreRead, lore2Read: this.lore2Read, lore3Read: this.lore3Read, lore4Read: this.lore4Read, lore5Read: this.lore5Read, lore6Read: this.lore6Read, lore7Read: this.lore7Read,
         upgrades: this.upgrades, landmarks: [...this.landmarks], started: this.started,
       }));
     } catch (e) { /* storage unavailable — session-only play */ }
@@ -235,6 +250,7 @@ export class GameState {
       this.lore4Read = !!d.lore4Read; // absent in pre-heights saves — defaults unread
       this.lore5Read = !!d.lore5Read; // absent in pre-gale saves — defaults unread
       this.lore6Read = !!d.lore6Read; // absent in pre-dusk saves — defaults unread
+      this.lore7Read = !!d.lore7Read; // absent in pre-wrack saves — defaults unread
       this.upgrades = Object.assign({ lanterns: false, garden: false, arch: false }, d.upgrades);
       this.landmarks = new Set(d.landmarks || []);
       this.started = !!d.started;

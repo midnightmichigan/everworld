@@ -49,6 +49,9 @@ export function zoneAt(x, z) {
   if (Math.hypot(x - (-36), z - (-24)) < 7) return { id: 'dusk', label: 'Duskfall Headland' };
   if (Math.hypot(x - 14, z - (-40)) < 8) return { id: 'north', label: 'Northlight Strand' };
   if (Math.hypot(x - 30, z - 30) < 8) return { id: 'tideglass', label: 'Tideglass Flats' };
+  if (Math.hypot(x - (-27), z - 37) < 8) return { id: 'wrack', label: 'The Wrackshore' };
+  if (Math.hypot(x - 44, z - 16) < 7) return { id: 'keel', label: 'Keel Point' };
+  if (Math.hypot(x - (-44), z - (-14)) < 6) return { id: 'lee', label: 'Leeward Shore' };
   if (x < -12 && z > -20 && z < 26) return { id: 'forest', label: 'Whisperwood' };
   if (Math.hypot(x, z) > 44) return { id: 'shore', label: 'The Shoreline' };
   return { id: 'meadow', label: 'Sunspire Meadow' };
@@ -88,6 +91,9 @@ export const LANDMARKS = [
   { id: 'lm-dusk', name: 'Duskfall Headland', icon: '🌇', desc: 'The north-west headland, where the island watches its own light go down. Among the burnt sentinels, a sixth stone is written on.' },
   { id: 'lm-north', name: 'Northlight Strand', icon: '🧭', desc: 'The long north beach, where the island faces the open water and the wind never quite stops.' },
   { id: 'lm-tideglass', name: 'Tideglass Flats', icon: '🔍', desc: 'A glassy east flat the tide polishes twice a day — everything it leaves behind is smooth, and some of it shines.' },
+  { id: 'lm-wrack', name: 'The Wrackshore', icon: '🦴', desc: 'The south-west shore, where the island gathers everything the sea gives back. Among the ribs of a wreck, a seventh stone is written on.' },
+  { id: 'lm-keel', name: 'Keel Point', icon: '⚓', desc: 'The island\'s east point — first landfall for anything arriving on the current, and the last thing leaving ships see.' },
+  { id: 'lm-lee', name: 'Leeward Shore', icon: '🌅', desc: 'The west shore in the island\'s own lee, where the wind arrives already spent and the water lies calmest.' },
 ];
 
 // ---------- Procedural canvas textures ----------
@@ -205,6 +211,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x + 27, z + 37) < 6) continue; // Cliffkeeper's stone clearing on the heights stays open
     if (Math.hypot(x - 4, z - 39) < 6) continue; // Stormkeeper's stone clearing on the south shore stays open
     if (Math.hypot(x + 36, z + 24) < 6) continue; // Duskkeeper's stone clearing on the headland stays open
+    if (Math.hypot(x + 27, z - 37) < 6) continue; // Wrackkeeper's stone clearing on the wrackshore stays open
     treeSpecs.push({
       x, z, y: h - 0.1,
       s: 0.8 + Math.random() * 0.9,
@@ -256,6 +263,7 @@ export function buildWorld(scene) {
     if (Math.hypot(x + 27, z + 37) < 5) continue; // keep the heights stone clear of stray rocks
     if (Math.hypot(x - 4, z - 39) < 5) continue; // keep the gale stone clear of stray rocks
     if (Math.hypot(x + 36, z + 24) < 5) continue; // keep the dusk stone clear of stray rocks
+    if (Math.hypot(x + 27, z - 37) < 5) continue; // keep the wrack stone clear of stray rocks
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.position.set(x, h + 0.1, z);
     rock.scale.set(0.5 + Math.random() * 1.6, 0.4 + Math.random() * 1.1, 0.5 + Math.random() * 1.6);
@@ -719,6 +727,69 @@ export function buildWorld(scene) {
       const [bx, by, bz] = embBase[i], ph = embPhase[i];
       p.setX(i, bx + Math.sin(t * 0.4 + ph) * 0.7);
       p.setY(i, by + 1.0 + ((t * 0.35 + ph) % 1.6));
+      p.setZ(i, bz + Math.cos(t * 0.3 + ph) * 0.7);
+    }
+    p.needsUpdate = true;
+  });
+
+  // ---- The Wrackkeeper's Lore Stone (The Wrackshore) ----
+  // The seventh lore stone, twin to the six keepers' stones before it. The
+  // south-west shore was the island's last unnamed coast — the ruins look
+  // inland, the gale watch faces south, and the stretch between them was
+  // only ever "the shoreline" — so the stone stands among the ribs of a
+  // wreck at (-27, 37), in the new wrack zone, catalogued by the new
+  // lm-wrack landmark. Reading it (interactable below) grants +15 XP and
+  // the gull motes cosmetic (player.js setGullMotes). The trees/rocks
+  // above keep its clearing open.
+  const wx7 = -27, wz7 = 37, w7H = terrainHeight(wx7, wz7);
+  // Three bleached ribs of a wrecked boat, curving out of the sand in a
+  // row of falling height — the wrackshore's own silhouette: distinct from
+  // the grove's tall ring, the shore stone's seaward arc, the meadow's low
+  // fairy ring, the heights cairn, the gale's driftwood posts, and the
+  // dusk sentinels.
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0xcfc4ae, roughness: 0.9, flatShading: true });
+  [[-2.3, 1.9], [0, 1.55], [2.3, 1.2]].forEach(([off, rr]) => {
+    const x = wx7 + off, z = wz7 + 1.4;
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.1, 6, 14, Math.PI), ribMat);
+    rib.position.set(x, terrainHeight(x, z) + 0.08, z);
+    rib.rotation.y = 0.5 + off * 0.12;
+    rib.castShadow = true; rib.receiveShadow = true; scene.add(rib);
+  });
+  const loreSlab7 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, 0.35), stoneMat);
+  loreSlab7.position.set(wx7, w7H + 0.95, wz7); loreSlab7.rotation.x = -0.1; loreSlab7.rotation.z = -0.05;
+  loreSlab7.castShadow = true; loreSlab7.receiveShadow = true; scene.add(loreSlab7);
+  // The rune: indigo, where the Firstkeeper's is green, the Secondkeeper's
+  // amber, the Meadowkeeper's rose, the Cliffkeeper's violet, the
+  // Stormkeeper's cyan, and the Duskkeeper's ember — the seven stones are
+  // tellable apart at a glance. It pulses gently while unread; main.js
+  // raises its glow for good once read (applyLoreStone7).
+  const lore7RuneMat = new THREE.MeshStandardMaterial({ color: 0xcfd8ff, emissive: 0x4d5dff, emissiveIntensity: 0.9, roughness: 0.3 });
+  const lore7Rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), lore7RuneMat);
+  lore7Rune.position.set(wx7, w7H + 1.35, wz7 + 0.26); scene.add(lore7Rune);
+  world.lore7RuneMat = lore7RuneMat;
+  world.updaters.push((t) => { lore7Rune.rotation.y = -t * 0.55; });
+  world.loreStone7Pos = new THREE.Vector3(wx7, w7H, wz7);
+  world.interactables.push({ id: 'lorestone7', pos: world.loreStone7Pos, radius: 3.4, label: 'Read the Seventh Lore Stone' });
+  // Foam flecks settling over the ribs (the dusk embers' particle pattern
+  // run in reverse — sinking instead of rising, on the shore's still air)
+  const fomN = 26, fomPos = new Float32Array(fomN * 3), fomBase = [], fomPhase = [];
+  for (let i = 0; i < fomN; i++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.random() * 4.6;
+    const bx = wx7 + Math.cos(a) * rr, bz = wz7 + Math.sin(a) * rr;
+    fomBase.push([bx, terrainHeight(bx, bz), bz]);
+    fomPhase.push(Math.random() * Math.PI * 2);
+    fomPos[i * 3] = bx; fomPos[i * 3 + 1] = fomBase[i][1] + 0.5 + Math.random() * 1.3; fomPos[i * 3 + 2] = bz;
+  }
+  const fomGeo = new THREE.BufferGeometry();
+  fomGeo.setAttribute('position', new THREE.BufferAttribute(fomPos, 3));
+  const flecks = new THREE.Points(fomGeo, new THREE.PointsMaterial({ color: 0xf4f9ff, size: 0.2, transparent: true, opacity: 0.85, depthWrite: false }));
+  scene.add(flecks);
+  world.updaters.push((t) => {
+    const p = fomGeo.attributes.position;
+    for (let i = 0; i < fomN; i++) {
+      const [bx, by, bz] = fomBase[i], ph = fomPhase[i];
+      p.setX(i, bx + Math.sin(t * 0.4 + ph) * 0.7);
+      p.setY(i, by + 2.2 - ((t * 0.3 + ph) % 1.8));
       p.setZ(i, bz + Math.cos(t * 0.3 + ph) * 0.7);
     }
     p.needsUpdate = true;

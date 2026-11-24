@@ -133,6 +133,22 @@ export class Player {
     this.embers.visible = false;
     g.add(this.embers);
     this.embersOn = false;
+    // Gull motes — the Wrackkeeper's Lore Stone cosmetic reward
+    // (setGullMotes): three small white motes that circle wide and high
+    // above the explorer's head like gulls over the wrackline — the widest
+    // and highest orbit of any cosmetic, above even the fireflies' head
+    // ring. Hidden until earned on The Wrackshore; purely decorative.
+    this.gulls = new THREE.Group();
+    const gullMat = new THREE.MeshBasicMaterial({ color: 0xf4f9ff });
+    this._gullMotes = [];
+    for (let i = 0; i < 3; i++) {
+      const mote = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), gullMat);
+      mote.scale.set(1.7, 0.4, 0.6); // flattened, wing-like
+      this.gulls.add(mote); this._gullMotes.push(mote);
+    }
+    this.gulls.visible = false;
+    g.add(this.gulls);
+    this.gullsOn = false;
     this.mesh = g;
     scene.add(g);
     this._syncMesh(0);
@@ -179,6 +195,13 @@ export class Player {
   setDuskEmbers(on) {
     this.embersOn = !!on;
     this.embers.visible = this.embersOn;
+  }
+
+  // Gull motes on/off (Wrackkeeper's Lore Stone reward, restored from
+  // the save by main.js on load). Cosmetic only — no gameplay effect.
+  setGullMotes(on) {
+    this.gullsOn = !!on;
+    this.gulls.visible = this.gullsOn;
   }
 
   // Supporter golden outfit (Supporter Pack unlock): cosmetic only — swaps the
@@ -239,6 +262,13 @@ export class Player {
       this._emberMotes.forEach((mote, i) => {
         const a = t * 1.1 + i * (Math.PI * 2 / 3);
         mote.position.set(Math.cos(a) * 0.8, 1.2 + Math.sin(t * 1.8 + i * 2.2) * 0.3, Math.sin(a) * 0.8);
+      });
+    }
+    if (this.gullsOn) {
+      this._gullMotes.forEach((mote, i) => {
+        const a = t * 0.8 + i * (Math.PI * 2 / 3);
+        mote.position.set(Math.cos(a) * 1.15, 2.35 + Math.sin(t * 1.2 + i * 2.5) * 0.15, Math.sin(a) * 1.15);
+        mote.rotation.y = -a; // roughly tangent to the circle, like a gliding gull
       });
     }
   }
