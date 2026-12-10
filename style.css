@@ -67,6 +67,17 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #0a1420; f
 .shop-row button:disabled { opacity: .4; cursor: default; }
 .shop-row .owned { color: #7fe08a; font-weight: 700; }
 
+/* ---------- Support & share (revenue surface) ---------- */
+.support-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0 4px; }
+.support-btn { display: inline-block; padding: 10px 18px; font-size: 15px; font-weight: 600; color: #ffe9a8; text-decoration: none;
+  background: rgba(90, 64, 10, .45); border: 1px solid #d9a441; border-radius: 999px; cursor: pointer; transition: transform .12s, box-shadow .12s; font-family: inherit; }
+.support-btn:hover, .support-btn:focus { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(217,164,65,.35); }
+.support-note { font-size: 14px; line-height: 1.5; color: #a8cbe8; margin: 4px 0 8px; }
+#share-panel { z-index: 70; } /* above the finale overlay (60) it can be opened from */
+#share-preview { background: rgba(6,20,36,.62); border: 1px solid rgba(120,190,255,.35); border-radius: 10px; padding: 10px 12px; word-break: break-word; -webkit-user-select: text; user-select: text; }
+.share-links { display: flex; flex-direction: column; }
+.share-link { text-align: center; text-decoration: none; box-sizing: border-box; }
+
 /* ---------- Finale ---------- */
 #finale-overlay { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(30,80,140,.25), rgba(4,10,20,.78)); padding: 20px; }
 .finale-inner { text-align: center; max-width: 560px; }

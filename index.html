@@ -4,6 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>EVERWORLD — Explore. Discover. Build your legend.</title>
+<meta name="description" content="EVERWORLD is a free 3D exploration adventure in your browser. Explore the island, gather Discovery Shards, and awaken the Obelisk.">
+<link rel="canonical" href="https://midnightmichigan.github.io/everworld/">
+<!-- Social share cards: what X/Facebook/Reddit show when a player shares -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="EVERWORLD — Explore. Discover. Build your legend.">
+<meta property="og:description" content="A free 3D exploration adventure in your browser. Explore anything. Discover everything.">
+<meta property="og:url" content="https://midnightmichigan.github.io/everworld/">
+<meta property="og:image" content="https://midnightmichigan.github.io/everworld/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="EVERWORLD — Explore. Discover. Build your legend.">
+<meta name="twitter:description" content="A free 3D exploration adventure in your browser. Explore anything. Discover everything.">
+<meta name="twitter:image" content="https://midnightmichigan.github.io/everworld/icons/icon-512.png">
 <link rel="stylesheet" href="style.css">
 <!-- PWA: installable on iPhone/Android/desktop; offline after first load -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -49,6 +61,10 @@
     <div class="tagline">Explore anything. Discover everything. Build your own legend.</div>
     <button id="btn-continue" class="menu-btn hidden">▶ Continue</button>
     <button id="btn-new" class="menu-btn">✦ New Adventure</button>
+    <div class="support-row">
+      <a class="support-btn" href="https://midnightmichigan.itch.io/everworld" target="_blank" rel="noopener">♥ Support EVERWORLD on itch.io</a>
+      <button class="support-btn btn-share" type="button">↗ Share EVERWORLD</button>
+    </div>
     <div class="controls-hint">
       <span>🖱️ WASD move · Mouse drag camera · Space jump · E interact</span><br>
       <span>🎮 Xbox controller: left stick move · A jump · X interact</span><br>
@@ -109,9 +125,31 @@
       <h3>🏡 Spend Shards — Sanctuary & Obelisk</h3>
       <div id="shop-list"></div>
     </div>
+    <div id="support-panel">
+      <h3>♥ Support &amp; Share</h3>
+      <p class="support-note">EVERWORLD is free to play. If you're enjoying the island, you can support development with a pay-what-you-want donation on itch.io — or share your legend and bring a friend exploring.</p>
+      <div class="support-row">
+        <a class="support-btn" href="https://midnightmichigan.itch.io/everworld" target="_blank" rel="noopener">♥ Support on itch.io</a>
+        <button class="support-btn btn-share" type="button">↗ Share my progress</button>
+      </div>
+    </div>
     <button id="btn-resume" class="menu-btn">Resume</button>
     <button id="btn-save-exit" class="menu-btn">Save &amp; Title</button>
     <button id="btn-wipe" class="menu-btn danger">Erase Save</button>
+  </div>
+
+  <!-- Share panel (opened by any .btn-share; links get progress text in ui.js) -->
+  <div id="share-panel" class="hidden panel">
+    <h2>↗ Share EVERWORLD</h2>
+    <p class="support-note" id="share-preview"></p>
+    <div class="share-links">
+      <button id="btn-share-native" class="menu-btn hidden" type="button">Share…</button>
+      <a id="share-x" class="menu-btn share-link" href="#" target="_blank" rel="noopener">Post to X</a>
+      <a id="share-facebook" class="menu-btn share-link" href="#" target="_blank" rel="noopener">Share on Facebook</a>
+      <a id="share-reddit" class="menu-btn share-link" href="#" target="_blank" rel="noopener">Post to Reddit</a>
+      <button id="btn-share-copy" class="menu-btn" type="button">Copy link</button>
+    </div>
+    <button class="menu-btn close-panel" data-close="share-panel">Close</button>
   </div>
 
   <!-- Finale overlay -->
@@ -120,6 +158,10 @@
       <div class="finale-title">✦ THE OBELISK AWAKENS ✦</div>
       <p>You restored the island's heart. Beyond the horizon, other worlds are stirring…</p>
       <p class="finale-sub">The wider universe awaits. Keep exploring — every shard and secret is yours to find.</p>
+      <div class="support-row">
+        <button class="support-btn btn-share" type="button">↗ Share your legend</button>
+        <a class="support-btn" href="https://midnightmichigan.itch.io/everworld" target="_blank" rel="noopener">♥ Support EVERWORLD on itch.io</a>
+      </div>
       <button id="btn-finale-close" class="menu-btn">Keep Exploring</button>
     </div>
   </div>

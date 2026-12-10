@@ -49,5 +49,17 @@ submitted during this research.
 4. Bank any proceeds per Dakota's payout rails; only a confirmed payout counts,
    and only confirmed game revenue may fund the $99 Apple fee.
 
+## Shipped revenue surface (2026-12-10)
+
+The itch.io page above went live Oct 25, 2026 (https://midnightmichigan.itch.io/everworld,
+free with pay-what-you-want donations, Collected payouts — see STATUS.md), and the
+GitHub Pages build is live at https://midnightmichigan.github.io/everworld/. As of
+2026-12-10 the web build itself carries the funnel: "Support EVERWORLD on itch.io"
+links on the title screen, pause panel, and finale overlay, plus progress-aware
+share mechanics (native share sheet, X, Facebook, Reddit, copy-link) and OG/Twitter
+share-card meta. Remaining blockers for actual cash: traffic to the game, and the
+itch.io tax interview before any collected payout can be released (only needed once
+earnings exist). A Supporter Pack listing still needs the itch.io login.
+
 ---
 *Expenses so far: $0. Revenue so far: $0. Nothing promised, nothing counted early.*

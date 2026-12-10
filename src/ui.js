@@ -1,6 +1,13 @@
 import { SHARDS, LANDMARKS } from './world.js';
 import { UPGRADES, XP_PER_LEVEL, OFFERING_COST, OFFERING_MAX } from './game.js';
 
+// Revenue surface: the game is free on GitHub Pages; support/donations live
+// on the verified itch.io page (free, pay-what-you-want — see REVENUE.md /
+// STATUS.md). Share links point back at the free web build so every share
+// is a new player who can also reach the support page.
+export const GAME_URL = 'https://midnightmichigan.github.io/everworld/';
+export const SUPPORT_URL = 'https://midnightmichigan.itch.io/everworld';
+
 // DOM/HUD wiring. Callbacks are supplied by main.js.
 export class UI {
   constructor(game, callbacks) {
@@ -26,6 +33,62 @@ export class UI {
     this.$('setting-music').addEventListener('input', (e) => this.cb.onVolume('music', e.target.value / 100));
     this.$('setting-sfx').addEventListener('input', (e) => this.cb.onVolume('sfx', e.target.value / 100));
     this.$('setting-amb').addEventListener('input', (e) => this.cb.onVolume('amb', e.target.value / 100));
+    document.querySelectorAll('.btn-share').forEach((b) =>
+      b.addEventListener('click', () => this.openShare()));
+    this.$('btn-share-copy').addEventListener('click', () => this._copyShareLink());
+    const nativeBtn = this.$('btn-share-native');
+    if (navigator.share) {
+      nativeBtn.classList.remove('hidden');
+      nativeBtn.addEventListener('click', async () => {
+        try { await navigator.share({ title: 'EVERWORLD', text: this._shareText(), url: GAME_URL }); }
+        catch (e) { /* player dismissed the share sheet — nothing to do */ }
+      });
+    }
+  }
+
+  // Progress-aware share text: a finale/level/shard brag travels further
+  // than a bare link, and every figure comes from the player's real save.
+  _shareText() {
+    const g = this.game;
+    const shards = `${g.collected.size}/${SHARDS.length} Discovery Shards`;
+    if (g.finaleDone) return `✦ I awakened the Obelisk in EVERWORLD! Lv ${g.level}, ${shards} found. Explore the island free in your browser:`;
+    if (g.collected.size > 0) return `I'm exploring EVERWORLD — Lv ${g.level}, ${shards} found so far. It's a free 3D adventure in your browser:`;
+    return 'EVERWORLD is a free 3D exploration adventure in your browser — explore anything, discover everything:';
+  }
+
+  openShare() {
+    const text = this._shareText();
+    const encText = encodeURIComponent(text);
+    const encUrl = encodeURIComponent(GAME_URL);
+    this.$('share-preview').textContent = `${text} ${GAME_URL}`;
+    this.$('share-x').href = `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}`;
+    this.$('share-facebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encUrl}&quote=${encText}`;
+    this.$('share-reddit').href = `https://www.reddit.com/submit?url=${encUrl}&title=${encText}`;
+    const copyBtn = this.$('btn-share-copy');
+    copyBtn.textContent = 'Copy link';
+    this.$('share-panel').classList.remove('hidden');
+  }
+
+  async _copyShareLink() {
+    const payload = `${this._shareText()} ${GAME_URL}`;
+    const btn = this.$('btn-share-copy');
+    try {
+      await navigator.clipboard.writeText(payload);
+      btn.textContent = 'Copied ✓';
+    } catch (e) {
+      // Clipboard API unavailable (older browser / no permission): fall back
+      // to a temporary textarea + execCommand, and say so honestly if that
+      // fails too — the preview text above is still copyable by hand.
+      const ta = document.createElement('textarea');
+      ta.value = payload;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch (err) { copied = false; }
+      ta.remove();
+      btn.textContent = copied ? 'Copied ✓' : 'Copy the text above';
+    }
   }
 
   refresh() {
